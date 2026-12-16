@@ -1,0 +1,1978 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Placa de Circuitos — Simulador</title>
+<style>body{margin:0;padding:10px;background:#1e1e1e;font-family:"Segoe UI",system-ui,sans-serif;min-height:100vh}@media(min-width:900px){body{padding:14px}}.cs{max-width:1720px;margin:0 auto}</style>
+</head>
+<body>
+<script>window.__csStore={get:function(){try{return localStorage.getItem("placa-circuitos-v1");}catch(e){return null;}},set:function(v){try{localStorage.setItem("placa-circuitos-v1",v);}catch(e){}}};</script>
+<div class="cs">
+<style>
+.cs{box-sizing:border-box;font-family:inherit;color:var(--hatch-widget-text,#1c2430);background:var(--hatch-widget-bg,transparent);max-width:100%}
+.cs *{box-sizing:border-box}
+.cs .top{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between;margin-bottom:6px}
+.cs .title{font-weight:700;font-size:15px}
+.cs .status{font-size:12px;color:var(--hatch-widget-muted,#5b6675)}
+.cs .status.warn{color:#d92d20;font-weight:700}
+.cs .pal{display:flex;gap:5px;overflow-x:auto;padding:6px 2px;scrollbar-width:thin}
+.cs .pal button,.cs .bar button{flex:0 0 auto;border:1px solid var(--hatch-widget-border,#cbd3df);background:var(--hatch-widget-surface,#fff);color:var(--hatch-widget-text,#1c2430);border-radius:999px;padding:5px 10px;font-size:12px;cursor:pointer}
+.cs .pal button:active,.cs .bar button:active{transform:scale(.97)}
+.cs .pal .chipbtn{border-color:var(--hatch-widget-accent,#2563eb);font-weight:700}
+.cs .pal .sep{align-self:center;font-size:11px;color:var(--hatch-widget-muted,#5b6675);flex:0 0 auto}
+.cs svg.board{display:block;width:100%;height:auto;border:1px solid var(--hatch-widget-border,#cbd3df);border-radius:12px;background:#1593d6;touch-action:none;user-select:none;-webkit-user-select:none}
+.cs .bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px;font-size:12px}
+.cs .bar input[type=text]{border:1px solid var(--hatch-widget-border,#cbd3df);background:var(--hatch-widget-surface,#fff);color:var(--hatch-widget-text,#1c2430);border-radius:8px;padding:5px 8px;font-size:12px;width:130px}
+.cs .bar .primary{background:var(--hatch-widget-accent,#2563eb);color:var(--hatch-widget-on-accent,#fff);border-color:transparent;font-weight:700}
+.cs .hint{font-size:11.5px;color:var(--hatch-widget-muted,#5b6675);margin-top:5px;line-height:1.45}
+.cs .comp{cursor:grab}
+.cs .hit{fill:transparent;pointer-events:all}
+.cs .pinhit{fill:transparent;pointer-events:all;cursor:pointer}
+.cs .zoomctl{display:inline-flex;align-items:center;gap:4px}
+.cs .zoomctl button{border:1px solid var(--hatch-widget-border,#cbd3df);background:var(--hatch-widget-surface,#fff);color:var(--hatch-widget-text,#1c2430);border-radius:999px;min-width:30px;height:28px;padding:0 9px;font-size:14px;font-weight:700;cursor:pointer}
+.cs .zoomctl #cs-zoomlabel{font-size:12px;font-weight:700;min-width:42px;text-align:center}
+.cs .zoomctl #cs-moveonly{font-size:12px}
+.cs .zoomctl #cs-moveonly.on{background:var(--hatch-widget-accent,#2563eb);color:var(--hatch-widget-on-accent,#fff);border-color:transparent}
+.cs svg.board.moveonly{cursor:grab}
+.cs svg.board.moveonly .comp,.cs svg.board.moveonly .pin,.cs svg.board.moveonly .wirehit{cursor:grab}
+.cs .wirehit{fill:none;stroke:transparent;stroke-width:20;pointer-events:stroke;cursor:grab;stroke-linecap:round;stroke-linejoin:round}
+.cs .pin{cursor:pointer;stroke:#0b1220;stroke-width:1.4}
+.cs .pin:hover{stroke:#fff;stroke-width:2.4}
+.cs .wire{cursor:pointer;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.cs text{pointer-events:none;font-family:inherit}
+.cs .rotor{transform-box:fill-box;transform-origin:center;animation:csspin .7s linear infinite}
+@keyframes csspin{to{transform:rotate(360deg)}}
+.cs .flow{stroke-dasharray:7 6;animation:csflow .6s linear infinite}
+@keyframes csflow{to{stroke-dashoffset:-13}}
+.cs .modebtn{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--hatch-widget-border,#cbd3df);background:var(--hatch-widget-surface,#fff);color:var(--hatch-widget-text,#1c2430);border-radius:999px;padding:4px 10px 4px 5px;font-size:12px;font-weight:700;cursor:pointer}
+.cs .modebtn .track{width:38px;height:21px;border-radius:999px;background:#98a2b3;position:relative;flex:0 0 auto;transition:background .2s}
+.cs .modebtn .knob{position:absolute;top:2.5px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.35);transition:left .2s}
+.cs .modebtn.on .track{background:#12b76a}
+.cs .modebtn.on .knob{left:19px}
+.cs .projbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:2px 0 4px;font-size:12px}
+.cs .sizemodal{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;
+ padding:18px;background:rgba(10,18,32,.55);backdrop-filter:blur(3px)}
+.cs .sizecard{background:var(--hatch-widget-surface,#fff);color:var(--hatch-widget-text,#1c2430);
+ border:1px solid var(--hatch-widget-border,#d5dce6);border-radius:18px;padding:20px 20px 14px;
+ width:min(560px,100%);max-height:92vh;overflow:auto;text-align:center;
+ box-shadow:0 24px 60px rgba(0,0,0,.4)}
+.cs .sizecard h3{margin:0 0 4px;font-size:18px}
+.cs .sizecard p{margin:0 0 16px;font-size:13px;color:var(--hatch-widget-muted,#5b6675)}
+.cs .sizegrid{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.cs .sizeopt{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:8px;
+ min-width:96px;padding:14px 10px 10px;border-radius:14px;cursor:pointer;font:inherit;
+ background:var(--hatch-widget-surface-muted,#eef3f8);color:inherit;
+ border:2px solid var(--hatch-widget-border,#d5dce6);transition:border-color .15s,transform .15s}
+.cs .sizeopt:hover{border-color:#1ea3e2;transform:translateY(-2px)}
+.cs .sizeopt .mini{display:block;border-radius:5px;border:2px solid #0a2f1a;
+ background:linear-gradient(160deg,#1b6b3a,#0d3d21);box-shadow:0 4px 10px rgba(0,0,0,.3)}
+.cs .sizeopt b{font-size:13px}
+.cs .sizeopt span{font-size:11px;color:var(--hatch-widget-muted,#5b6675)}
+.cs .sizecancel{margin-top:16px;padding:8px 22px;border-radius:999px;cursor:pointer;font:inherit;
+ background:transparent;color:var(--hatch-widget-muted,#5b6675);
+ border:1px solid var(--hatch-widget-border,#d5dce6)}
+.cs .projbar select,.cs .projbar input{border:1px solid var(--hatch-widget-border,#cbd3df);background:var(--hatch-widget-surface,#fff);color:var(--hatch-widget-text,#1c2430);border-radius:8px;padding:5px 8px;font-size:12px}
+.cs .projbar input{width:140px}
+.cs .projbar button{border:1px solid var(--hatch-widget-border,#cbd3df);background:var(--hatch-widget-surface,#fff);color:var(--hatch-widget-text,#1c2430);border-radius:999px;padding:5px 11px;font-size:12px;font-weight:700;cursor:pointer}
+.cs .projbar .saved{color:var(--hatch-widget-muted,#5b6675);font-size:11.5px}
+.cs .connbox{display:flex;flex-wrap:wrap;gap:6px;align-items:center;border:1.6px solid var(--hatch-widget-accent,#2563eb);border-radius:12px;padding:8px 10px;width:100%}
+.cs .connbox .del{border-color:#f04438;color:#d92d20;font-weight:700}
+.cs{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"top" "proj" "edit" "pal" "board" "scope" "insp" "actions" "hint"}
+.cs .top{grid-area:top}.cs .projbar{grid-area:proj}.cs .pal{grid-area:pal}.cs #cs-editbar{grid-area:edit}
+.cs svg.board{grid-area:board}.cs #cs-scopebox{grid-area:scope}.cs #cs-inspector{grid-area:insp}
+.cs .actions{grid-area:actions}.cs .hint{grid-area:hint}
+@media (hover:hover){
+ .cs .pal button:hover,.cs .bar button:hover,.cs .projbar button:hover,.cs .zoomctl button:hover{
+  border-color:var(--hatch-widget-accent,#2563eb);transform:translateY(-1px)}
+ .cs svg.board{cursor:default}}
+@media (min-width:900px){
+ .cs{grid-template-columns:168px minmax(0,1fr) 228px;
+  grid-template-areas:"top top top" "proj proj proj" "edit edit edit" "pal board insp" "pal board actions" "pal scope actions" "pal hint hint";
+  column-gap:12px;align-items:start}
+ .cs .title{font-size:18px}
+ .cs .pal{flex-direction:column;overflow:visible;padding:2px;gap:6px}
+ .cs .pal button{width:100%;text-align:left;padding:8px 12px;font-size:13px;border-radius:10px}
+ .cs .pal .sep{margin-top:8px;font-weight:700}
+ .cs svg.board{width:min(100%,calc((100vh - 150px)*1.6));margin:0 auto}
+ .cs #cs-inspector{flex-direction:column;align-items:stretch;margin-top:0;
+  border:1px solid var(--hatch-widget-border,#cbd3df);border-radius:12px;padding:10px;min-height:96px}
+ .cs #cs-inspector label{display:flex;flex-direction:column;gap:6px;font-weight:700}
+ .cs #cs-inspector input[type=range]{width:100%}
+ .cs #cs-inspector button{width:100%}
+ .cs .connbox{flex-direction:column;align-items:stretch}
+ .cs .actions{flex-direction:column;align-items:stretch}
+ .cs .actions input[type=text]{width:100%}
+ .cs .actions button{width:100%;padding:8px 12px}
+ .cs .hint{font-size:12.5px;columns:2;column-gap:26px}
+ .cs .projbar select{min-width:190px}
+ .cs .projbar input{width:210px}}
+@media (min-width:1400px){
+ .cs{grid-template-columns:185px minmax(0,1fr) 245px}
+ .cs .pal button{font-size:13.5px;padding:9px 13px}}
+
+/* ===== interface externa: tema IDE (VS Code Dark+) ===== */
+.cs{background:#1e1e1e;color:#cccccc;border:1px solid #3c3c3c;border-radius:8px;
+ padding:0 0 10px;overflow:hidden;font-size:13px;
+ font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+.cs .top{background:#252526;border-bottom:1px solid #1b1b1b;padding:8px 12px;
+ gap:8px;margin-bottom:0;align-items:center}
+.cs .title{font-size:13px;font-weight:400;color:#cccccc;background:#1e1e1e;
+ border-top:1px solid #007acc;padding:6px 14px 6px 12px;margin:-8px 0 -9px -12px;
+ font-family:Consolas,"Cascadia Mono",Menlo,monospace}
+.cs .title .lab{display:none}
+.cs .title::before{content:"<> ";color:#e8ab53;font-weight:700}
+.cs .status{flex:1 1 100%;order:5;background:#007acc;color:#fff;border-radius:0;
+ padding:4px 12px;margin:8px -12px -8px;font-size:12px}
+.cs .status.warn{background:#a1260d;color:#fff;font-weight:600}
+.cs button{font-family:inherit}
+.cs .pal button,.cs .bar button,.cs .projbar button,.cs .zoomctl button,.cs .modebtn{
+ background:#3c3c3c;color:#cccccc;border:1px solid #3c3c3c;border-radius:4px;
+ padding:5px 11px;font-size:12.5px;font-weight:400;cursor:pointer;box-shadow:none;
+ transition:background .1s}
+.cs .pal button:hover,.cs .bar button:hover,.cs .projbar button:hover,.cs .zoomctl button:hover,.cs .modebtn:hover{
+ background:#45494e;border-color:#45494e;transform:none;box-shadow:none}
+.cs .pal button:active,.cs .bar button:active,.cs .projbar button:active,.cs .zoomctl button:active{
+ background:#505357;transform:none}
+.cs .pal button:disabled,.cs .projbar button:disabled{opacity:.4;cursor:default}
+.cs .bar .primary,#cs-newproj{background:#0e639c;color:#fff;border-color:#0e639c}
+.cs .bar .primary:hover,#cs-newproj:hover{background:#1177bb}
+.cs #cs-delproj,#cs-clear{background:transparent;color:#f48771}
+.cs #cs-delproj:hover,#cs-clear:hover{background:#3c3c3c}
+.cs .bar button[aria-pressed="true"],.cs .zoomctl #cs-moveonly.on{
+ background:#0e639c;color:#fff;border-color:#0e639c;box-shadow:none}
+.cs .projbar{background:#252526;border-bottom:1px solid #1b1b1b;padding:7px 12px;margin:0}
+.cs .projbar b{color:#bbbbbb;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.6px}
+.cs .projbar select,.cs .projbar input,.cs .bar input[type=text],.cs .bar select{
+ background:#3c3c3c;color:#cccccc;border:1px solid #3c3c3c;border-radius:4px;
+ padding:5px 8px;font-size:12.5px;outline:none}
+.cs .projbar select:focus,.cs .projbar input:focus,.cs .bar input[type=text]:focus{
+ border-color:#007acc;box-shadow:none}
+.cs .projbar .saved{color:#89d185;font-size:12px}
+.cs .pal{background:#252526;border-right:1px solid #1b1b1b;padding:8px;gap:2px;margin:0}
+.cs .pal button{background:transparent;border-color:transparent;text-align:left;border-radius:4px}
+.cs .pal button:hover{background:#2a2d2e}
+.cs .pal .sep{color:#bbbbbb;font-size:11px;font-weight:600;text-transform:uppercase;
+ letter-spacing:.6px;padding:8px 6px 3px}
+.cs .pal .chipbtn{color:#dcdcaa;font-weight:600;box-shadow:none;background:transparent}
+.cs .pal .chipbtn::before{content:"◆ ";color:#e8ab53}
+.cs svg.board{border:1px solid #3c3c3c;border-radius:18px;overflow:hidden;box-shadow:0 6px 24px rgba(0,0,0,.45)}
+.cs .zoomctl{background:transparent;border:none;padding:0;gap:3px}
+.cs .zoomctl #cs-zoomlabel,.cs .zoomctl #cs-scalelabel{color:#cccccc;font-family:Consolas,Menlo,monospace;font-size:12px;min-width:42px;text-align:center}
+.cs .modebtn .track{background:#3c3c3c}
+.cs .modebtn.on .track{background:#0e639c}
+.cs #cs-inspector,.cs .actions{background:#252526;border-top:1px solid #1b1b1b;
+ padding:9px 12px;margin-top:0}
+.cs #cs-inspector:empty{display:none}
+.cs .connbox{border:1px solid #007acc;border-radius:4px;background:#252526;color:#cccccc}
+.cs .connbox .del{background:transparent;color:#f48771;border-color:#5a2d27}
+.cs input[type=range]{accent-color:#007acc}
+.cs input[type=number]{background:#3c3c3c;color:#cccccc;border:1px solid #3c3c3c;
+ border-radius:4px;padding:4px 6px}
+.cs #cs-scopebox{margin-top:0}
+.cs .actlabel{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:#bbbbbb;width:100%;margin-top:4px}
+.cs #cs-editbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;
+ background:#0e639c;color:#ffffff;padding:9px 14px;font-weight:600;font-size:13.5px}
+.cs #cs-editbar .editbtns{display:flex;gap:8px}
+.cs #cs-editbar button{padding:7px 16px;border-radius:4px;cursor:pointer;font:inherit;font-weight:700;
+ background:#ffffff;color:#0e639c;border:1px solid #ffffff}
+.cs #cs-canceledit2{background:transparent;color:#ffffff}
+.cs .hint{color:#8b8b8b;padding:10px 14px;margin-top:0;font-size:12px;
+ font-family:Consolas,"Cascadia Mono",Menlo,monospace;line-height:1.55}
+.cs .hint b{color:#9cdcfe;font-weight:600}
+.cs .sizemodal{background:rgba(0,0,0,.55);backdrop-filter:none}
+.cs .sizecard{background:#252526;color:#cccccc;border:1px solid #454545;border-radius:6px;
+ box-shadow:0 8px 32px rgba(0,0,0,.6)}
+.cs .sizecard p{color:#9d9d9d}
+.cs .sizeopt{background:#2d2d2d;border:1px solid #3c3c3c;color:#cccccc;border-radius:6px}
+.cs .sizeopt:hover{border-color:#007acc;transform:none}
+.cs .sizeopt span{color:#9d9d9d}
+.cs .sizecancel{color:#cccccc;border:1px solid #3c3c3c;border-radius:4px;background:#3c3c3c}
+.cs .delcard{width:min(420px,100%)}
+.cs .delcard h3{color:#ffffff}
+.cs .delbtns{display:flex;gap:10px;justify-content:center;margin-top:6px}
+.cs .delbtns button{padding:8px 20px;border-radius:4px;cursor:pointer;font:inherit;font-weight:600}
+.cs #cs-delcancel{background:#3c3c3c;color:#cccccc;border:1px solid #3c3c3c}
+.cs #cs-delcancel:hover{background:#454545}
+.cs #cs-delconfirm{background:#a1260d;color:#ffffff;border:1px solid #a1260d}
+.cs #cs-delconfirm:hover{background:#b92c10}
+@media (min-width:900px){
+ .cs .pal{margin:0}
+ .cs #cs-inspector{border:none;border-left:1px solid #1b1b1b;min-height:110px}
+ .cs .actions{margin-top:0;border-left:1px solid #1b1b1b}}
+</style>
+<div class="top"><button type="button" class="modebtn on" id="cs-mode" aria-pressed="true"><span class="track"><span class="knob"></span></span><span id="cs-modelabel">Visual realista: Ligado</span></button><span class="zoomctl"><button type="button" id="cs-zoomout" aria-label="Diminuir zoom">−</button><span id="cs-zoomlabel">100%</span><button type="button" id="cs-zoomin" aria-label="Aumentar zoom">+</button><button type="button" id="cs-zoomreset">Reset</button><button type="button" id="cs-moveonly" aria-pressed="false">Só mover</button></span><span class="zoomctl" title="Escala do visualizador"><span style="color:#bbbbbb;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.6px">Tela</span><button type="button" id="cs-scaleout" aria-label="Diminuir escala do visualizador">−</button><span id="cs-scalelabel">100%</span><button type="button" id="cs-scalein" aria-label="Aumentar escala do visualizador">+</button></span><span class="zoomctl"><button type="button" id="cs-langbtn-pt" title="Português">PT</button><button type="button" id="cs-langbtn-en" title="English">EN</button></span><span class="status" id="cs-status"></span></div>
+<div class="projbar"><b>Projeto</b><select id="cs-projects" aria-label="Projetos salvos"></select><input type="text" id="cs-projname" aria-label="Nome do projeto" placeholder="Nome do projeto"><button type="button" id="cs-newproj">+ Novo projeto</button><button type="button" id="cs-undo" title="Desfazer (Ctrl+Z)">↩ Desfazer</button><button type="button" id="cs-redo" title="Refazer (Ctrl+Y)">↪ Refazer</button><button type="button" id="cs-delproj">Apagar projeto</button><button type="button" id="cs-export">Exportar</button><button type="button" id="cs-import">Importar</button><input type="file" id="cs-importfile" accept=".json,application/json" style="display:none"><span class="saved" id="cs-saved">Salva sozinho</span></div>
+<div class="sizemodal" id="cs-sizepicker" style="display:none">
+<div class="sizecard" role="dialog" aria-label="Escolher tamanho da placa">
+<h3>Qual o tamanho da placa?</h3>
+<p>Escolha o tamanho da placa do novo projeto.</p>
+<div class="sizegrid">
+<button type="button" class="sizeopt" data-boardsize="muitopequena"><i class="mini" style="width:42px;height:31px"></i><b>Muito pequena</b><span>circuitinho rápido</span></button>
+<button type="button" class="sizeopt" data-boardsize="pequena"><i class="mini" style="width:58px;height:39px"></i><b>Pequena</b><span>bem enxuta</span></button>
+<button type="button" class="sizeopt" data-boardsize="media"><i class="mini" style="width:74px;height:45px"></i><b>Média</b><span>o tamanho clássico</span></button>
+<button type="button" class="sizeopt" data-boardsize="grande"><i class="mini" style="width:96px;height:61px"></i><b>Grande</b><span>muito espaço</span></button>
+<button type="button" class="sizeopt" data-boardsize="enorme"><i class="mini" style="width:122px;height:76px"></i><b>Enorme</b><span>projeto gigante</span></button>
+</div>
+<button type="button" class="sizecancel" id="cs-sizecancel">Cancelar</button>
+</div></div>
+<div class="sizemodal" id="cs-delmodal" style="display:none">
+<div class="sizecard delcard" role="alertdialog" aria-label="Confirmar apagar projeto">
+<h3>Apagar o projeto?</h3>
+<p id="cs-deltext">Tem certeza?</p>
+<div class="delbtns">
+<button type="button" id="cs-delcancel">Cancelar</button>
+<button type="button" id="cs-delconfirm">Apagar projeto</button>
+</div>
+</div></div>
+<div id="cs-editbar" style="display:none"><span id="cs-edittext">Editando por dentro do chip</span><span class="editbtns"><button type="button" id="cs-canceledit2">Cancelar</button><button type="button" class="primary" id="cs-savechipedit2">Salvar chip e voltar</button></span></div>
+<div class="sizemodal" id="cs-langmodal" style="display:none;z-index:80">
+<div class="sizecard" role="dialog" aria-label="Escolher idioma / Choose language">
+<h3>Escolha o idioma · Choose your language</h3>
+<p>Você pode trocar depois no topo da tela. · You can change it later at the top.</p>
+<div class="sizegrid">
+<button type="button" class="sizeopt langopt" id="cs-lang-pt"><svg width="72" height="50" viewBox="0 0 72 50" aria-hidden="true"><rect width="72" height="50" rx="4" fill="#009b3a"/><path d="M36 6 L66 25 L36 44 L6 25 Z" fill="#fedf00"/><circle cx="36" cy="25" r="10" fill="#002776"/><path d="M27 21 Q36 28 45 23" stroke="#fff" stroke-width="2.4" fill="none"/></svg><b>Português</b><span>Brasil</span></button>
+<button type="button" class="sizeopt langopt" id="cs-lang-en"><svg width="72" height="50" viewBox="0 0 72 50" aria-hidden="true"><rect width="72" height="50" rx="4" fill="#fff"/><g fill="#b22234"><rect y="0" width="72" height="4"/><rect y="8" width="72" height="4"/><rect y="16" width="72" height="4"/><rect y="24" width="72" height="4"/><rect y="32" width="72" height="4"/><rect y="40" width="72" height="4"/><rect y="48" width="72" height="2"/></g><rect width="32" height="26" rx="4" fill="#3c3b6e"/><g fill="#fff"><circle cx="6" cy="6" r="1.8"/><circle cx="14" cy="6" r="1.8"/><circle cx="22" cy="6" r="1.8"/><circle cx="10" cy="12" r="1.8"/><circle cx="18" cy="12" r="1.8"/><circle cx="26" cy="12" r="1.8"/><circle cx="6" cy="18" r="1.8"/><circle cx="14" cy="18" r="1.8"/><circle cx="22" cy="18" r="1.8"/></g></svg><b>English</b><span>United States</span></button>
+</div>
+</div></div>
+<div class="pal" id="cs-pal"></div>
+<svg class="board" id="cs-board" viewBox="0 0 800 500" role="img" aria-label="Placa de circuitos"></svg>
+<div id="cs-scopebox" style="display:none"></div>
+<div class="bar" id="cs-inspector"></div>
+<div class="bar actions">
+  <span class="actlabel">Seu chip</span>
+  <input type="text" id="cs-chipname" placeholder="Nome do chip (ex.: ReLU)">
+  <button class="primary" id="cs-makechip" type="button">Criar chip da placa</button>
+  <span class="actlabel">Ferramentas</span><button id="cs-multi" type="button" aria-pressed="false">Multímetro</button><button id="cs-scope" type="button" aria-pressed="false">Osciloscópio</button><button id="cs-snap" type="button" aria-pressed="false">Grade</button><button id="cs-sound" type="button" aria-pressed="false">Som</button><select id="cs-examples" aria-label="Exemplos prontos"><option value="">Exemplos…</option><optgroup label="Começando"><option value="led">1 · LED e resistor</option><option value="divisor">2 · Divisor de tensão</option><option value="dimmer">3 · Potenciômetro (dimmer)</option><option value="paralelo">4 · Ligação em paralelo</option></optgroup><optgroup label="Proteção e energia"><option value="diodo">5 · Diodo: mão única</option><option value="fusivel">6 · Fusível salvando o circuito</option><option value="capacitor">7 · Capacitor guardando carga</option><option value="motor">8 · Motor e diodo de roda-livre</option></optgroup><optgroup label="Sinais e lógica"><option value="blink">9 · Pisca-pisca (clock)</option><option value="or">10 · Porta OR (OU)</option><option value="not">11 · Porta NOT (NÃO)</option><option value="and">12 · Porta AND (E)</option><option value="mosfet">13 · MOSFET como chave</option><option value="chip">14 · Criando um chip</option></optgroup></select><button id="cs-example" type="button" style="display:none">Exemplo LED</button>
+  <button id="cs-clear" type="button">Limpar placa</button><button class="primary" id="cs-savechipedit" type="button" style="display:none">Salvar chip e voltar</button><button id="cs-canceledit" type="button" style="display:none">Cancelar edição do chip</button>
+</div>
+<div class="hint"><b>// guia rápido:</b> <b>Visual realista ligado:</b> os itens ficam parecidos com os de verdade, na placa verde. <b>Desligado:</b> tudo vira plano elétrico, com os símbolos do desenho técnico. O projeto <b>salva sozinho</b> a cada mudança: fechou no meio, quando abrir de novo ele volta no último projeto aberto. Use <b>+ Novo projeto</b> pra começar outro e a listinha pra trocar. Use <b>+</b> e <b>−</b> pra dar zoom (no computador, a <b>rodinha do mouse</b> sobre a placa também dá zoom onde o cursor está, e a tecla <b>Delete</b> apaga o item ou fio selecionado), e arraste o fundo da placa (fora de qualquer item) pra mover a vista em x e y — e se a placa estiver cheia, ligue o <b>Só mover</b>: ele trava o toque nos itens e qualquer arrastar move só a vista. Arraste os componentes. Toque num conector para ver as opções dele, inclusive <b>deletar conexão</b>; com ele selecionado, toque em outro conector para ligar o fio. Atalhos: <b>Ctrl+Z</b> desfaz, <b>Ctrl+Y</b> refaz, <b>Ctrl+D</b> duplica, <b>R</b> gira, <b>Delete</b> apaga, <b>Shift+clique</b> seleciona vários, <b>Esc</b> limpa a seleção. <b>Multímetro</b> mede entre dois conectores e o <b>Osciloscópio</b> desenha a voltagem do ponto tocado ao longo do tempo. Toque em <b>qualquer ponto de um fio e arraste</b> pra mudar a direção dele daquele ponto. Fio sobreposto? Toque de novo no mesmo lugar pra pegar o fio de baixo. <b>Não existe nenhum chip pronto:</b> monte um circuito, coloque <b>Pinos externos</b> onde serão as pernas, dê um nome e aperte <b>Criar chip da placa</b> — tudo que está na placa vira um chip seu, entra na fileira de cima e pode ser usado quantas vezes quiser, funcionando por dentro igualzinho ao circuito que você montou. Dá até para usar um chip seu dentro de outro chip maior.</div>
+<script>
+(function(){
+"use strict";
+var DEFS={
+ battery:{name:"Bateria",value:9,pins:[{id:"-",x:-42,y:0,label:"−"},{id:"+",x:42,y:0,label:"+"}]},
+ signal:{name:"Fonte de sinal",value:5,pins:[{id:"-",x:-42,y:0,label:"−"},{id:"+",x:42,y:0,label:"+"}]},
+ resistor:{name:"Resistor",value:220,pins:[{id:"a",x:-42,y:0},{id:"b",x:42,y:0}]},
+ potentiometer:{name:"Potenciômetro",value:10000,pos:.5,pins:[{id:"a",x:-42,y:-16,label:"A"},{id:"w",x:42,y:0,label:"W"},{id:"b",x:-42,y:16,label:"B"}]},
+ capacitor:{name:"Capacitor",value:100,pins:[{id:"a",x:-42,y:0,label:"+"},{id:"b",x:42,y:0,label:"−"}]},
+ inductor:{name:"Bobina",value:50,pins:[{id:"a",x:-42,y:0},{id:"b",x:42,y:0}]},
+ diode:{name:"Diodo",pins:[{id:"a",x:-42,y:0,label:"A"},{id:"k",x:42,y:0,label:"K"}]},
+ led:{name:"LED",pins:[{id:"a",x:-42,y:0,label:"+"},{id:"k",x:42,y:0,label:"−"}]},
+ npn:{name:"Transistor NPN",pins:[{id:"b",x:-42,y:0,label:"B"},{id:"c",x:24,y:-30,label:"C"},{id:"e",x:24,y:30,label:"E"}]},
+ pnp:{name:"Transistor PNP",pins:[{id:"b",x:-42,y:0,label:"B"},{id:"e",x:24,y:-30,label:"E"},{id:"c",x:24,y:30,label:"C"}]},
+ nmos:{name:"MOSFET N",pins:[{id:"g",x:-42,y:0,label:"G"},{id:"d",x:24,y:-30,label:"D"},{id:"s",x:24,y:30,label:"S"}]},
+ pmos:{name:"MOSFET P",pins:[{id:"g",x:-42,y:0,label:"G"},{id:"s",x:24,y:-30,label:"S"},{id:"d",x:24,y:30,label:"D"}]},
+ switch:{name:"Interruptor",on:true,pins:[{id:"a",x:-42,y:0},{id:"b",x:42,y:0}]},
+ button:{name:"Botão",on:false,pins:[{id:"a",x:-42,y:0},{id:"b",x:42,y:0}]},
+ lamp:{name:"Lâmpada",pins:[{id:"a",x:-42,y:0},{id:"b",x:42,y:0}]},
+ motor:{name:"Motor",pins:[{id:"a",x:-42,y:0},{id:"b",x:42,y:0}]},
+ buzzer:{name:"Buzina",pins:[{id:"a",x:-42,y:0,label:"+"},{id:"b",x:42,y:0,label:"−"}]},
+ fuse:{name:"Fusível 1A",pins:[{id:"a",x:-42,y:0},{id:"b",x:42,y:0}]},
+ ground:{name:"Terra (GND)",pins:[{id:"g",x:0,y:-24,label:"GND"}]},
+ pin:{name:"Pino externo",pins:[{id:"p",x:0,y:0}]},
+ note:{name:"Nota",pins:[]}
+};
+var ORDER=["battery","signal","resistor","potentiometer","capacitor","inductor","diode","led","npn","pnp","nmos","pmos","switch","button","lamp","motor","buzzer","fuse","ground","pin","note"];
+function demo(){return {counter:10,realistic:true,view:{k:1,tx:0,ty:0},chips:[],projects:null,activeId:null,components:[
+ {id:"c1",type:"battery",x:145,y:327,rot:0,value:9},
+ {id:"c2",type:"switch",x:300,y:140,rot:0,on:true},
+ {id:"c3",type:"resistor",x:480,y:140,rot:0,value:220},
+ {id:"c4",type:"led",x:655,y:140,rot:0}],
+ wires:[
+ {id:"w1",a:{comp:"c1",pin:"+"},b:{comp:"c2",pin:"a"}},
+ {id:"w2",a:{comp:"c2",pin:"b"},b:{comp:"c3",pin:"a"}},
+ {id:"w3",a:{comp:"c3",pin:"b"},b:{comp:"c4",pin:"a"}},
+ {id:"w4",a:{comp:"c4",pin:"k"},b:{comp:"c1",pin:"-"}}]};}
+var bridge=(typeof window!=="undefined"&&window.hatchWidget)?window.hatchWidget:null;
+var state=demo();
+if(bridge&&bridge.getState){try{var s=bridge.getState(demo());if(s&&s.components)state=s;}catch(e){}}
+else{try{var raw=window.__csStore?window.__csStore.get():null;
+ if(raw){var parsed=JSON.parse(raw);if(parsed&&parsed.components)state=parsed;}}catch(e){}}
+var selected=null,selectedWire=null,pendingPin=null,selectedPin=null,drag=null,wireDrag=null,panDrag=null,moveOnly=false,lastWireTap=null,editingChip=null,editingReturn=null,lastBendTap=null,multiMode=false,probeA=null,probeB=null,activePointers={},pinch=null,pointerOrder=[],simTime=0,indI={},scopeOn=false,scopeProbe=null,scopeData=[],snapOn=false,soundOn=true,audioCtx=null,audioOsc=null,audioGain=null,multiSel=[],capV={},blown={},heat={},lastSim=null;
+var board=document.getElementById("cs-board"),pal=document.getElementById("cs-pal"),
+    insp=document.getElementById("cs-inspector"),statusEl=document.getElementById("cs-status");
+function esc(t){return String(t==null?"":t).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+var BOARD_SIZES={
+ muitopequena:{label:"Muito pequena",w:440,h:320},
+ pequena:{label:"Pequena",w:600,h:400},
+ media:{label:"Média",w:744,h:452},
+ grande:{label:"Grande",w:1150,h:730},
+ enorme:{label:"Enorme",w:1600,h:1000}};
+function boardRect(){
+ var sz=BOARD_SIZES[state.boardSize]||BOARD_SIZES.media;
+ return {x:400-sz.w/2,y:250-sz.h/2,w:sz.w,h:sz.h};}
+function fitView(){
+ var r=boardRect();
+ var k=Math.max(.4,Math.min(1,Math.min(760/r.w,460/r.h)));
+ state.view={k:k,tx:400-(r.x+r.w/2)*k,ty:250-(r.y+r.h/2)*k};}
+function snapshotData(){return JSON.parse(JSON.stringify({
+ components:state.components,wires:state.wires,counter:state.counter,
+ realistic:state.realistic,view:state.view,boardSize:state.boardSize||"media"}));}
+function ensureProjects(){
+ if(!state.projects||!state.projects.length){
+  var id="proj"+(++state.counter);
+  state.projects=[{id:id,name:"Projeto 1",data:snapshotData()}];
+  state.activeId=id;}
+ if(!state.projects.some(function(pr){return pr.id===state.activeId;}))
+  state.activeId=state.projects[0].id;}
+function activeProject(){ensureProjects();
+ for(var i=0;i<state.projects.length;i++)
+  if(state.projects[i].id===state.activeId)return state.projects[i];
+ return state.projects[0];}
+function syncProject(){var pr=activeProject();
+ pr.data={components:state.components,wires:state.wires,counter:state.counter,
+  realistic:state.realistic,view:state.view,boardSize:state.boardSize||"media"};
+ pr.updatedAt=Date.now();}
+var saveTimer=null,renderQueued=false,skipInspector=false;
+var undoStack=[],redoStack=[],histBase=null;
+function histSnapshot(){return JSON.stringify({components:state.components,wires:state.wires,
+ chips:state.chips,counter:state.counter,projects:state.projects,activeId:state.activeId});}
+function histApply(text){var d=JSON.parse(text);
+ state.components=d.components||[];state.wires=d.wires||[];state.chips=d.chips||[];
+ state.counter=d.counter||state.counter;state.projects=d.projects;state.activeId=d.activeId;
+ selected=null;selectedWire=null;pendingPin=null;selectedPin=null;
+ histBase=histSnapshot();save(true);render();}
+function doUndo(){if(!undoStack.length)return;
+ redoStack.push(histSnapshot());histApply(undoStack.pop());}
+function doRedo(){if(!redoStack.length)return;
+ undoStack.push(histSnapshot());histApply(redoStack.pop());}
+function save(noHistory){syncProject();
+ if(!noHistory){var snap=histSnapshot();
+  if(histBase===null)histBase=snap;
+  else if(snap!==histBase){undoStack.push(histBase);
+   if(undoStack.length>60)undoStack.shift();redoStack=[];histBase=snap;}}
+ var text=JSON.stringify(state);
+ if(bridge&&bridge.setState){try{bridge.setState(JSON.parse(text));}catch(e){}}
+ else{try{if(window.__csStore)window.__csStore.set(text);}catch(e){}}
+ var el=document.getElementById("cs-saved");
+ if(el){var d=new Date();
+  el.textContent="Salvo sozinho às "+String(d.getHours()).padStart(2,"0")+":"
+   +String(d.getMinutes()).padStart(2,"0")+":"+String(d.getSeconds()).padStart(2,"0");
+  if(typeof translateUI==="function")translateUI();}}
+function debounceSave(){if(saveTimer)clearTimeout(saveTimer);
+ saveTimer=setTimeout(function(){saveTimer=null;save();},450);}
+function scheduleRender(){if(renderQueued)return;renderQueued=true;
+ var run=function(){renderQueued=false;render(true);};
+ if(typeof requestAnimationFrame==="function")requestAnimationFrame(run);
+ else setTimeout(run,16);}
+function cancelChipEditState(){editingChip=null;editingReturn=null;}
+function loadProject(id){cancelChipEditState();syncProject();
+ var pr=null;state.projects.forEach(function(x){if(x.id===id)pr=x;});
+ if(!pr)return;
+ state.activeId=id;
+ var d=JSON.parse(JSON.stringify(pr.data||{}));
+ state.components=d.components||[];state.wires=d.wires||[];
+ state.counter=Math.max(state.counter||10,d.counter||10);
+ if(typeof d.realistic==="boolean")state.realistic=d.realistic;
+ state.view=d.view||{k:1,tx:0,ty:0};
+ state.boardSize=BOARD_SIZES[d.boardSize]?d.boardSize:"media";
+ selected=null;selectedWire=null;pendingPin=null;selectedPin=null;multiSel=[];
+ save();render();}
+function newProject(size){syncProject();
+ var n=state.projects.length+1,id="proj"+(++state.counter);
+ state.projects.push({id:id,name:"Projeto "+n,data:{
+  components:[],wires:[],counter:state.counter,
+  realistic:state.realistic,view:{k:1,tx:0,ty:0},
+  boardSize:BOARD_SIZES[size]?size:"media"}});
+ loadProject(id);
+ fitView();save();render();
+ statusEl.textContent="Projeto novo com placa "+BOARD_SIZES[state.boardSize].label.toLowerCase()+". Bom circuito!";
+ statusEl.className="status";}
+function chipDef(c){for(var i=0;i<state.chips.length;i++)if(state.chips[i].id===c.chipId)return state.chips[i];return null;}
+function pinsOf(c){
+ if(c.type!=="chip")return DEFS[c.type].pins;
+ var d=chipDef(c);if(!d)return[];
+ var n=d.pins.length,left=Math.ceil(n/2),out=[];
+ for(var i=0;i<n;i++){var side=i<left?-1:1,idx=i<left?i:i-left,count=i<left?left:n-left;
+  out.push({id:"p"+i,x:side*58,y:(idx-(count-1)/2)*28,label:d.pins[i]});}
+ return out;}
+function compName(c){if(c.type==="chip"){var d=chipDef(c);return d?d.name:"Chip";}return DEFS[c.type].name;}
+function rotPt(x,y,rot){var r=((rot||0)%360+360)%360;
+ if(r===90)return{x:-y,y:x};if(r===180)return{x:-x,y:-y};if(r===270)return{x:y,y:-x};return{x:x,y:y};}
+function pinPos(c,pinId){var ps=pinsOf(c);for(var i=0;i<ps.length;i++)if(ps[i].id===pinId){var q=rotPt(ps[i].x,ps[i].y,c.rot);return{x:c.x+q.x,y:c.y+q.y,ox:q.x,oy:q.y};}return{x:c.x,y:c.y,ox:0,oy:0};}
+function pinLabel(c,pinId){var ps=pinsOf(c);
+ for(var i=0;i<ps.length;i++)if(ps[i].id===pinId)return ps[i].label||ps[i].id;
+ return pinId;}
+function findComp(id){for(var i=0;i<state.components.length;i++)if(state.components[i].id===id)return state.components[i];return null;}
+
+/* ---------- simulação (análise nodal) ---------- */
+function flatten(comps,wires,path,aliases,out,unions,depth,dead){
+ comps.forEach(function(c){
+  if(c.type==="chip"&&depth<8){var d=null;
+   for(var i=0;i<state.chips.length;i++)if(state.chips[i].id===c.chipId)d=state.chips[i];
+   if(d){var inner={};d.pinCompIds.forEach(function(pid,idx){inner[pid+":p"]=path+c.id+":p"+idx;});
+    flatten(d.components,d.wires,path+c.id+"/",inner,out,unions,depth+1,dead||!!c.broken);}}
+  else if(c.type!=="chip"){var keys={};
+   DEFS[c.type].pins.forEach(function(p){var k=c.id+":"+p.id;keys[p.id]=aliases[k]||(path+k);});
+   out.push({uid:path+c.id,comp:c,keys:keys,dead:!!(dead||c.broken)});}});
+ wires.forEach(function(w){
+  function k(e){var key=e.comp+":"+e.pin;return aliases[key]||(path+key);}
+  unions.push([k(w.a),k(w.b)]);});}
+function solveLinear(A,b){var n=b.length;
+ for(var i=0;i<n;i++){var piv=i;for(var r=i+1;r<n;r++)if(Math.abs(A[r][i])>Math.abs(A[piv][i]))piv=r;
+  if(Math.abs(A[piv][i])<1e-14)continue;
+  var t=A[i];A[i]=A[piv];A[piv]=t;var tb=b[i];b[i]=b[piv];b[piv]=tb;
+  for(var r2=0;r2<n;r2++){if(r2===i)continue;var f=A[r2][i]/A[i][i];if(!f)continue;
+   for(var c2=i;c2<n;c2++)A[r2][c2]-=f*A[i][c2];b[r2]-=f*b[i];}}
+ var x=[];for(var j=0;j<n;j++)x[j]=Math.abs(A[j][j])<1e-14?0:b[j]/A[j][j];return x;}
+function signalVoltage(c){var amp=c.value||5,f=c.freq||1,ph=simTime*f;
+ if(c.wave==="sine")return amp*Math.sin(2*Math.PI*ph);
+ return (ph%1)<0.5?amp:0;}
+function simulate(){
+ var prims=[],unions=[];flatten(state.components,state.wires,"",{},prims,unions,0);
+ var parent={};function find(k){if(parent[k]===undefined)parent[k]=k;
+  while(parent[k]!==k){parent[k]=parent[parent[k]];k=parent[k];}return k;}
+ function union(a,b){parent[find(a)]=find(b);}
+ prims.forEach(function(p){Object.keys(p.keys).forEach(function(k){find(p.keys[k]);});});
+ unions.forEach(function(u){union(u[0],u[1]);});
+ var grounded={};prims.forEach(function(p){if(p.comp.type==="ground")grounded[find(p.keys.g)]=true;});
+ var nodeIndex={},nodes=[];
+ prims.forEach(function(p){Object.keys(p.keys).forEach(function(k){var r=find(p.keys[k]);
+  if(!grounded[r]&&nodeIndex[r]===undefined){nodeIndex[r]=nodes.length;nodes.push(r);}});});
+ function ni(key){var r=find(key);return grounded[r]?-1:nodeIndex[r];}
+ var vsources=[];
+ var N=nodes.length,volt={},currents={},batteryI=0;
+ var prev={};nodes.forEach(function(r){prev[r]=0;});
+ function pv0(key){var r=find(key);return grounded[r]?0:(prev[r]||0);}
+ for(var iter=0;iter<10;iter++){
+  vsources=[];
+  prims.forEach(function(p){var c=p.comp;
+   if(p.dead)return;
+   if(c.type==="battery")vsources.push({uid:p.uid,plus:ni(p.keys["+"]),minus:ni(p.keys["-"]),v:c.value||9,series:0.5,kind:"battery"});
+   else if(c.type==="signal")vsources.push({uid:p.uid,plus:ni(p.keys["+"]),minus:ni(p.keys["-"]),v:signalVoltage(c),series:0.5,kind:"signal"});
+   else if(c.type==="capacitor")vsources.push({uid:p.uid,plus:ni(p.keys.a),minus:ni(p.keys.b),v:capV[p.uid]||0,series:2,kind:"capacitor"});
+   else if(c.type==="led"&&pv0(p.keys.a)-pv0(p.keys.k)>2)vsources.push({uid:p.uid,plus:ni(p.keys.a),minus:ni(p.keys.k),v:2,series:50,kind:"led"});
+   else if(c.type==="diode"&&pv0(p.keys.a)-pv0(p.keys.k)>0.7)vsources.push({uid:p.uid,plus:ni(p.keys.a),minus:ni(p.keys.k),v:0.7,series:10,kind:"diode"});
+   else if(c.type==="npn"&&pv0(p.keys.b)-pv0(p.keys.e)>0.7)vsources.push({uid:p.uid,plus:ni(p.keys.b),minus:ni(p.keys.e),v:0.7,series:20,kind:"be"});
+   else if(c.type==="pnp"&&pv0(p.keys.e)-pv0(p.keys.b)>0.7)vsources.push({uid:p.uid,plus:ni(p.keys.e),minus:ni(p.keys.b),v:0.7,series:20,kind:"be"});});
+  var M=vsources.length;
+  var size=N+M+vsources.length; /* nó interno extra por fonte (resistência em série) */
+  var A=[],b=[];for(var i=0;i<size;i++){A.push(new Array(size).fill(0));b.push(0);}
+  function stampG(n1,n2,g){if(n1>=0)A[n1][n1]+=g;if(n2>=0)A[n2][n2]+=g;
+   if(n1>=0&&n2>=0){A[n1][n2]-=g;A[n2][n1]-=g;}}
+  for(var q=0;q<N;q++)A[q][q]+=1e-6;
+  function pv(key){var r=find(key);return grounded[r]?0:(prev[r]||0);}
+  prims.forEach(function(p){var c=p.comp,t=c.type;
+   function g2(p1,p2,g){stampG(ni(p.keys[p1]),ni(p.keys[p2]),g);}
+   if(p.dead)return;
+   if(t==="resistor")g2("a","b",1/Math.max(1,c.value||220));
+   else if(t==="potentiometer"){var tot=c.value||10000,pos=(c.pos==null?.5:c.pos);
+    g2("a","w",1/Math.max(5,tot*(1-pos)));g2("w","b",1/Math.max(5,tot*pos));}
+   else if(t==="inductor"){var Lg=Math.max(0.001,(c.value||50)/1000),gL=0.002/Lg;
+    g2("a","b",gL);
+    var na=ni(p.keys.a),nb=ni(p.keys.b),iPrev=indI[p.uid]||0;
+    if(na>=0)b[na]-=iPrev;if(nb>=0)b[nb]+=iPrev;}
+   else if(t==="lamp")g2("a","b",1/60);
+   else if(t==="motor")g2("a","b",1/30);
+   else if(t==="buzzer")g2("a","b",1/100);
+   else if(t==="switch"||t==="button")g2("a","b",c.on?10:1e-9);
+   else if(t==="fuse")g2("a","b",(blown[p.uid]||c.blown)?1e-9:10);
+   else if(t==="diode"){var vd=pv(p.keys.a)-pv(p.keys.k);if(vd<=0.7)g2("a","k",1e-6);}
+   else if(t==="led"){var vl=pv(p.keys.a)-pv(p.keys.k);if(vl<=2)g2("a","k",1e-6);}
+   else if(t==="npn"){var vbe=pv(p.keys.b)-pv(p.keys.e),vce=pv(p.keys.c)-pv(p.keys.e);
+    if(vbe<=0.7)g2("b","e",1e-4);
+    var ibN=Math.max(0,(vbe-0.7))/50;
+    g2("c","e",Math.min(0.5,Math.max(1e-7,100*ibN/Math.max(0.5,Math.abs(vce)))));}
+   else if(t==="pnp"){var veb=pv(p.keys.e)-pv(p.keys.b),vec=pv(p.keys.e)-pv(p.keys.c);
+    if(veb<=0.7)g2("e","b",1e-4);
+    var ibP=Math.max(0,(veb-0.7))/50;
+    g2("e","c",Math.min(0.5,Math.max(1e-7,100*ibP/Math.max(0.5,Math.abs(vec)))));}
+   else if(t==="nmos"){var vgs=pv(p.keys.g)-pv(p.keys.s);
+    g2("g","s",1e-9);g2("d","s",Math.min(0.5,Math.max(1e-7,(vgs-2)*0.25)));}
+   else if(t==="pmos"){var vsg=pv(p.keys.s)-pv(p.keys.g);
+    g2("g","s",1e-9);g2("s","d",Math.min(0.5,Math.max(1e-7,(vsg-2)*0.25)));}});
+  vsources.forEach(function(vs,idx){
+   var internal=N+M+idx,row=N+idx;
+   stampG(vs.plus,internal,1/vs.series);
+   if(internal>=0)A[internal][row]+=1;
+   if(vs.minus>=0)A[vs.minus][row]-=1;
+   A[row][internal]+=1;if(vs.minus>=0)A[row][vs.minus]-=1;
+   b[row]=vs.v;vs.internal=internal;vs.row=row;});
+  var x=solveLinear(A,b);
+  nodes.forEach(function(r,idx){prev[r]=x[idx];});
+  if(iter===9){volt={};nodes.forEach(function(r,idx){volt[r]=x[idx];});
+   vsources.forEach(function(vs){vs.current=x[vs.row];});
+   prims.forEach(function(p){var c=p.comp;
+    function V(pin){var r=find(p.keys[pin]);return grounded[r]?0:(volt[r]||0);}
+    var t=c.type,I=0;
+    if(t==="resistor")I=(V("a")-V("b"))/Math.max(1,c.value||220);
+    else if(t==="inductor")I=indI[p.uid]||0;
+    else if(t==="lamp")I=(V("a")-V("b"))/60;
+    else if(t==="motor")I=(V("a")-V("b"))/30;
+    else if(t==="buzzer")I=(V("a")-V("b"))/100;
+    else if(t==="led")I=Math.max(0,(V("a")-V("k")-2)*0.02);
+    else if(t==="diode")I=Math.max(0,(V("a")-V("k")-0.7)*0.1);
+    else if(t==="fuse")I=(blown[p.uid]||c.blown)?0:(V("a")-V("b"))*10;
+    else if(t==="switch"||t==="button")I=c.on?(V("a")-V("b"))*10:0;
+    else if(t==="nmos")I=(V("d")-V("s"))*Math.min(0.5,Math.max(0,(V("g")-V("s")-2)*0.25));
+    else if(t==="pmos")I=(V("s")-V("d"))*Math.min(0.5,Math.max(0,(V("s")-V("g")-2)*0.25));
+    else if(t==="npn"){var ib1=Math.max(0,(V("b")-V("e")-0.7))/50;
+     I=(V("c")-V("e"))*Math.min(0.5,Math.max(0,100*ib1/Math.max(0.5,Math.abs(V("c")-V("e")))));}
+    else if(t==="pnp"){var ib2=Math.max(0,(V("e")-V("b")-0.7))/50;
+     I=(V("e")-V("c"))*Math.min(0.5,Math.max(0,100*ib2/Math.max(0.5,Math.abs(V("e")-V("c")))));}
+    currents[p.uid]=I;});
+   vsources.forEach(function(vs){currents[vs.uid]=vs.current;
+    if(vs.kind==="battery"||vs.kind==="signal")batteryI=Math.max(batteryI,Math.abs(vs.current));});}}
+ return {prims:prims,volt:volt,find:find,grounded:grounded,currents:currents,batteryI:batteryI,vsources:vsources};}
+function stressOf(p){
+ /* devolve {ratio,why}: ratio>1 = acima do limite da peça */
+ var c=p.comp,t=c.type,I=Math.abs(lastSim.currents[p.uid]||0);
+ function V(pin){var r=lastSim.find(p.keys[pin]);return lastSim.grounded[r]?0:(lastSim.volt[r]||0);}
+ function chk(ratio,why){return ratio>1?{ratio:ratio,why:why}:null;}
+ if(t==="battery"||t==="signal")return chk(I/2,"curto-circuito ("+I.toFixed(1)+"A)");
+ if(t==="led")return chk(I/0.04,"corrente demais no LED ("+Math.round(I*1000)+"mA)")
+   ||chk((V("k")-V("a"))/5,"tensão reversa no LED");
+ if(t==="diode")return chk(I/1,"corrente demais no diodo")
+   ||chk((V("k")-V("a"))/40,"tensão reversa no diodo");
+ if(t==="resistor"){var P=Math.abs(V("a")-V("b"))*I;
+  return chk(P/0.25,"potência demais no resistor ("+P.toFixed(1)+"W)");}
+ if(t==="potentiometer"){var tot=c.value||10000,pos=(c.pos==null?.5:c.pos);
+  var P2=Math.pow(V("a")-V("w"),2)/Math.max(5,tot*(1-pos))
+        +Math.pow(V("w")-V("b"),2)/Math.max(5,tot*pos);
+  return chk(P2/0.5,"potência demais no potenciômetro");}
+ if(t==="capacitor"){var vc=V("a")-V("b");
+  return chk(Math.abs(vc)/16,"tensão demais no capacitor ("+Math.abs(vc).toFixed(0)+"V)")
+   ||chk(-vc/1.5,"capacitor ligado invertido");}
+ if(t==="inductor")return chk(I/1,"corrente demais na bobina");
+ if(t==="npn"||t==="pnp"){var vce=Math.abs(V("c")-V("e"));
+  return chk(I/0.5,"corrente demais no transistor")||chk(vce/30,"tensão demais no transistor");}
+ if(t==="nmos"||t==="pmos"){var vds=Math.abs(V("d")-V("s")),vgs=Math.abs(V("g")-V("s"));
+  return chk(vds*I/1,"potência demais no MOSFET")||chk(vgs/20,"tensão demais no gate");}
+ if(t==="lamp")return chk(Math.abs(V("a")-V("b"))/18,"tensão demais na lâmpada");
+ if(t==="motor")return chk(Math.abs(V("a")-V("b"))/18,"tensão demais no motor");
+ if(t==="buzzer")return chk(Math.abs(V("a")-V("b"))/15,"tensão demais na buzina");
+ if(t==="switch"||t==="button")return c.on?chk(I/2,"corrente demais nos contatos"):null;
+ return null;}
+function checkDamage(){
+ /* esquenta com o abuso, esfria quando alivia; no limite, queima de vez */
+ if(!lastSim)return false;
+ var changed=false,hot=null;
+ lastSim.prims.forEach(function(p){
+  if(p.dead)return;
+  var st=stressOf(p);
+  if(st){heat[p.uid]=Math.min(1.2,(heat[p.uid]||0)+0.05*(st.ratio-1)*1.4);
+   if(heat[p.uid]>0.22)hot={p:p,why:st.why};
+   if(heat[p.uid]>=1){
+    var topId=p.uid.split("/")[0],top=findComp(topId);
+    if(top&&!top.broken){top.broken=true;top.brokenWhy=st.why;changed=true;
+     statusEl.textContent="💥 "+compName(top)+" queimou: "+st.why+". Toque nele pra trocar a peça.";
+     statusEl.className="status warn";}}}
+  else if(heat[p.uid]){heat[p.uid]=Math.max(0,heat[p.uid]-0.02);
+   if(!heat[p.uid])delete heat[p.uid];}});
+ if(hot&&!changed){var top2=findComp(hot.p.uid.split("/")[0]);
+  if(top2&&!top2.broken){
+   statusEl.textContent="⚠ "+compName(top2)+" esquentando: "+hot.why+"! Desliga ou corrige antes que queime.";
+   statusEl.className="status warn";}}
+ if(changed)save();
+ return changed||!!hot;}
+function pinVoltage(c,pinId){if(!lastSim)return 0;
+ /* tensão do terminal na placa: procura primitivo de mesmo id ou pino de chip via uniões */
+ var key=c.id+":"+pinId;
+ if(c.type==="chip"){var d=chipDef(c);if(!d)return 0;
+  var idx=parseInt(pinId.slice(1),10),innerId=d.pinCompIds[idx];
+  for(var i=0;i<lastSim.prims.length;i++){var p=lastSim.prims[i];
+   if(p.uid.indexOf(c.id+"/")===0){/* qualquer primitivo interno ligado ao pino aparece nas uniões */}}
+  key=c.id+":"+pinId;}
+ var r=lastSim.find(key);return lastSim.grounded[r]?0:(lastSim.volt[r]||0);}
+function voltColor(v){if(v>4)return"#f04438";if(v>1.5)return"#f79009";if(v>0.3)return"#fdb022";
+ if(v<-1.5)return"#2e90fa";if(v<-0.3)return"#84caff";return"#98a2b3";}
+
+/* ---------- desenho ---------- */
+function realistic(){return state.realistic!==false;}
+function view(){if(!state.view||typeof state.view.k!=="number")state.view={k:1,tx:0,ty:0};return state.view;}
+function clampView(v){
+ /* limites acompanham o zoom: em 300% a placa tem 2400x1500,
+    então a vista precisa andar bem mais que em 100% */
+ v.tx=Math.max(400-800*v.k,Math.min(400,v.tx));
+ v.ty=Math.max(300-500*v.k,Math.min(300,v.ty));
+ return v;}
+function setZoom(k2){var v=view();k2=Math.max(0.4,Math.min(3,k2));
+ var cx=400,cy=250;v.tx=cx-(cx-v.tx)*(k2/v.k);v.ty=cy-(cy-v.ty)*(k2/v.k);v.k=k2;clampView(v);save();render();}
+function noteSVG(c,fill){
+ var words=String(typeof trText==="function"?trText(c.label||"Nota"):(c.label||"Nota")).split(/\s+/),lines=[],cur="";
+ words.forEach(function(w){
+  if((cur+" "+w).trim().length>24&&cur){lines.push(cur);cur=w;}
+  else cur=(cur+" "+w).trim();});
+ if(cur)lines.push(cur);
+ lines=lines.slice(0,5);
+ var w=170,h=Math.max(44,lines.length*15+18);
+ var out='<rect x="'+(-w/2)+'" y="'+(-h/2)+'" width="'+w+'" height="'+h+'" rx="6" fill="'+fill+'" stroke="#d9b23c"/>'
+  +'<path d="M'+(w/2-16)+' '+(-h/2)+' L'+(w/2)+' '+(-h/2+16)+' L'+(w/2-16)+' '+(-h/2+16)+' Z" fill="#f5d76e"/>';
+ lines.forEach(function(ln,i){
+  out+='<text x="0" y="'+((i-(lines.length-1)/2)*15+4)+'" font-size="11.5" fill="#5c4a00" text-anchor="middle" font-weight="600">'+esc(ln)+"</text>";});
+ return out;}
+function schematicSVG(c){
+ var ink="#164e7e",I=lastSim?Math.abs(lastSim.currents[c.id]||0):0;
+ function line(x1,y1,x2,y2,w){return '<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+ink+'" stroke-width="'+(w||2.2)+'" stroke-linecap="round"/>';}
+ function txt(x,y,s,size,anchor){return '<text x="'+x+'" y="'+y+'" font-size="'+(size||11)+'" fill="'+ink+'" text-anchor="'+(anchor||"middle")+'" font-weight="600">'+esc(s)+"</text>";}
+ function zig(x1,x2,y){var n=6,step=(x2-x1)/n,d="M"+x1+" "+y;
+  for(var i=0;i<n;i++)d+=" L"+(x1+step*(i+.5))+" "+(y+(i%2?8:-8))+" L"+(x1+step*(i+1))+" "+y;
+  return '<path d="'+d+'" fill="none" stroke="'+ink+'" stroke-width="2.2" stroke-linejoin="round"/>';}
+ switch(c.type){
+ case "battery":return line(-42,0,-8,0)+line(8,0,42,0)+line(-8,-20,-8,20,2.6)+line(8,-11,8,11,5)
+   +txt(-16,-24,"−",14)+txt(18,-24,"+",14)+txt(0,38,(c.value||9)+"V",11);
+ case "signal":return line(-42,0,-20,0)+line(20,0,42,0)
+   +'<circle cx="0" cy="0" r="20" fill="none" stroke="'+ink+'" stroke-width="2.4"/>'
+   +(c.wave==="sine"?'<path d="M-13 0 Q-6 -12 0 0 Q6 12 13 0" fill="none" stroke="'+ink+'" stroke-width="2.2"/>'
+     :'<path d="M-13 6 L-13 -6 L0 -6 L0 6 L13 6" fill="none" stroke="'+ink+'" stroke-width="2.2"/>')
+   +txt(0,38,(c.value||5)+"V "+String(c.freq||1).replace(".",",")+"Hz",11);
+ case "resistor":return line(-42,0,-26,0)+line(26,0,42,0)+zig(-26,26,0)+txt(0,30,fmtOhm(c.value||220),11);
+ case "potentiometer":return line(-42,-16,-26,-16)+line(-42,16,-26,16)
+   +'<path d="M-26 -16 L-18 -24 L-10 -8 L-2 -24 L6 -8 L14 -24 L14 24 L6 8 L-2 24 L-10 8 L-18 24 L-26 16" fill="none" stroke="'+ink+'" stroke-width="2"/>'
+   +line(42,0,8,0)+'<path d="M14 -6 L6 0 L14 6" fill="none" stroke="'+ink+'" stroke-width="2.2"/>'
+   +txt(0,42,fmtOhm(c.value||10000),11);
+ case "capacitor":return line(-42,0,-5,0)+line(5,0,42,0)+line(-5,-18,-5,18,3)
+   +'<path d="M10 -18 Q0 0 10 18" fill="none" stroke="'+ink+'" stroke-width="3"/>'
+   +txt(-14,-22,"+",12)+txt(0,36,(c.value||100)+"µF",11);
+ case "inductor":return line(-42,0,-28,0)+line(28,0,42,0)
+   +'<path d="M-28 0 a7 9 0 0 1 14 0 a7 9 0 0 1 14 0 a7 9 0 0 1 14 0 a7 9 0 0 1 14 0" fill="none" stroke="'+ink+'" stroke-width="2.4"/>'
+   +txt(0,32,"L",12);
+ case "diode":return line(-42,0,-12,0)+line(12,0,42,0)
+   +'<path d="M-12 -13 L12 0 L-12 13 Z" fill="none" stroke="'+ink+'" stroke-width="2.4"/>'+line(12,-13,12,13,3);
+ case "led":return line(-42,0,-12,0)+line(12,0,42,0)
+   +'<path d="M-12 -13 L12 0 L-12 13 Z" fill="'+(I>0.001?(c.color||"#f04438"):"none")+'" stroke="'+ink+'" stroke-width="2.4"/>'+line(12,-13,12,13,3)
+   +'<path d="M0 -20 l8 -8 M10 -16 l8 -8" stroke="'+ink+'" stroke-width="2"/>'
+   +'<path d="M8 -28 l0 6 l-6 0 M18 -24 l0 6 l-6 0" fill="none" stroke="'+ink+'" stroke-width="2"/>';
+ case "npn":case "pnp":{var npn=c.type==="npn";
+   return line(-42,0,-10,0)+line(-10,-18,-10,18,3)
+   +line(-10,-10,16,-24)+line(-10,10,16,24)+line(16,-24,24,-30)+line(16,24,24,30)
+   +(npn?'<path d="M9 17 l10 9 l-12 1 Z" fill="'+ink+'"/>':'<path d="M13 -13 l-11 -8 l12 -2 Z" fill="'+ink+'"/>')
+   +txt(-2,44,npn?"NPN":"PNP",11);}
+ case "nmos":case "pmos":{var nm=c.type==="nmos";
+   return line(-42,0,-12,0)+line(-12,-18,-12,18,3)+line(-4,-18,-4,-8,3)+line(-4,-4,-4,4,3)+line(-4,8,-4,18,3)
+   +line(-4,-13,14,-13)+line(14,-13,14,-24)+line(14,-24,24,-30)
+   +line(-4,13,14,13)+line(14,13,14,24)+line(14,24,24,30)
+   +(nm?'<path d="M6 13 l-9 0 l5 -5 Z" fill="'+ink+'"/>':'<path d="M-3 13 l9 0 l-5 -5 Z" fill="'+ink+'"/>')
+   +txt(-24,-24,"G",10)+txt(30,-32,nm?"D":"S",10)+txt(30,40,nm?"S":"D",10)
+   +txt(0,48,nm?"MOSFET N":"MOSFET P",10.5);}
+ case "switch":return line(-42,0,-22,0)+line(22,0,42,0)
+   +'<circle cx="-22" cy="0" r="3.4" fill="'+ink+'"/><circle cx="22" cy="0" r="3.4" fill="'+ink+'"/>'
+   +(c.on?line(-22,0,22,0,2.6):line(-22,0,15,-19,2.6))+txt(0,32,c.on?"fechado":"aberto",11);
+ case "button":return line(-42,0,-18,0)+line(18,0,42,0)
+   +'<circle cx="-18" cy="0" r="3.4" fill="'+ink+'"/><circle cx="18" cy="0" r="3.4" fill="'+ink+'"/>'
+   +(c.on?line(-18,0,18,0,2.6):line(-18,-13,18,-13,2.6)+line(0,-13,0,-22)+line(-9,-22,9,-22,3))
+   +txt(0,32,"botão",11);
+ case "lamp":return line(-42,0,-18,0)+line(18,0,42,0)
+   +'<circle cx="0" cy="0" r="18" fill="'+(I>0.01?"#ffe08a":"none")+'" stroke="'+ink+'" stroke-width="2.4"/>'
+   +line(-12,-12,12,12)+line(12,-12,-12,12);
+ case "motor":return line(-42,0,-20,0)+line(20,0,42,0)
+   +'<circle cx="0" cy="0" r="20" fill="none" stroke="'+ink+'" stroke-width="2.4"/>'+txt(0,6,"M",16);
+ case "buzzer":return line(-42,0,-18,0)+line(18,0,42,0)
+   +'<path d="M-18 14 A20 20 0 0 1 18 14" fill="none" stroke="'+ink+'" stroke-width="2.4"/>'
+   +line(-18,14,18,14)+txt(0,36,"buzina",11);
+ case "fuse":return line(-42,0,-24,0)+line(24,0,42,0)
+   +'<rect x="-24" y="-8" width="48" height="16" fill="none" stroke="'+ink+'" stroke-width="2.2"/>'
+   +((blown[c.id]||c.blown)?'<path d="M-18 0 L-4 0 M5 -5 L18 0" stroke="#b42318" stroke-width="2.2"/>':'<path d="M-18 0 Q-9 -7 0 0 Q9 7 18 0" fill="none" stroke="'+ink+'" stroke-width="2.2"/>')
+   +txt(0,30,(blown[c.id]||c.blown)?"queimado":"1A",11);
+ case "ground":return line(0,-24,0,0)+line(-18,0,18,0,2.6)+line(-12,7,12,7,2.6)+line(-6,14,6,14,2.6)+txt(0,32,"GND",11);
+ case "pin":return '<circle cx="0" cy="0" r="7" fill="#fff" stroke="'+ink+'" stroke-width="2.4"/>'
+   +txt(0,28,c.label||"pino",11.5);
+ case "note":return noteSVG(c,"#fff8c5");
+ case "chip":{var d=chipDef(c);if(!d)return txt(0,0,"?",14);
+   var ps=pinsOf(c),maxY=30;ps.forEach(function(p){maxY=Math.max(maxY,Math.abs(p.y)+16);});
+   var s='<rect x="-46" y="'+(-maxY)+'" width="92" height="'+(2*maxY)+'" fill="#fff" stroke="'+ink+'" stroke-width="2.4"/>'
+     +txt(0,4,d.name.length>12?d.name.slice(0,12):d.name,12.5);
+   ps.forEach(function(p){s+=line(p.x<0?-58:46,p.y,p.x<0?-46:58,p.y)
+     +txt(p.x<0?-42:42,p.y+3.5,(p.label||"").slice(0,7),9.5,p.x<0?"start":"end");});
+   return s;}
+ }
+ return "";}
+function bodySVG(c){
+ if(!realistic())return schematicSVG(c);
+ var I=lastSim?Math.abs(lastSim.currents[c.id]||0):0;
+ var ink="#e6edf3",dim="#9fb3c8";
+ function line(x1,y1,x2,y2,w,col){return '<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+(col||ink)+'" stroke-width="'+(w||2.4)+'" stroke-linecap="round"/>';}
+ function txt(x,y,s,size,col,anchor){return '<text x="'+x+'" y="'+y+'" font-size="'+(size||11)+'" fill="'+(col||ink)+'" text-anchor="'+(anchor||"middle")+'" font-weight="600">'+esc(s)+"</text>";}
+ switch(c.type){
+ case "battery":return '<ellipse cx="0" cy="24" rx="34" ry="6" fill="#000" opacity="0.35"/>'
+   +line(-42,0,-30,0,3,"#c0c7d1")+line(31,0,42,0,3,"#c0c7d1")
+   +'<rect x="-30" y="-21" width="60" height="42" rx="6" fill="url(#csBat)" stroke="#0b1220"/>'
+   +'<rect x="-30" y="-21" width="60" height="13" rx="6" fill="#c98a2d"/>'
+   +'<rect x="-30" y="-11" width="60" height="3" fill="#8a5a12"/>'
+   +'<rect x="24" y="-8" width="7" height="16" rx="2" fill="url(#csMetal)"/>'
+   +'<ellipse cx="-18" cy="-14" rx="10" ry="3" fill="#fff" opacity="0.35"/>'
+   +txt(-16,10,"−",15)+txt(13,10,"+",14,"#fdb022")+txt(-2,2,(c.value||9)+"V",12,"#fff");
+ case "signal":return '<ellipse cx="0" cy="24" rx="26" ry="5" fill="#000" opacity="0.35"/>'
+   +line(-42,0,-24,0,2.6,"#c0c7d1")+line(24,0,42,0,2.6,"#c0c7d1")
+   +'<rect x="-24" y="-22" width="48" height="44" rx="8" fill="url(#csBlack)" stroke="#000"/>'
+   +'<rect x="-17" y="-15" width="34" height="20" rx="3" fill="#0b2a1a" stroke="#14532d"/>'
+   +(c.wave==="sine"?'<path d="M-14 -5 Q-7 -14 0 -5 Q7 4 14 -5" fill="none" stroke="#32d583" stroke-width="2.2"/>'
+     :'<path d="M-14 0 L-14 -11 L0 -11 L0 0 L14 0" fill="none" stroke="#32d583" stroke-width="2.2"/>')
+   +txt(0,16,(c.value||5)+"V "+String(c.freq||1).replace(".",",")+"Hz",10.5,"#d0d5dd");
+ case "resistor":return '<ellipse cx="0" cy="14" rx="28" ry="4.5" fill="#000" opacity="0.3"/>' 
+   +line(-42,0,-24,0,2.6,"#c0c7d1")+line(24,0,42,0,2.6,"#c0c7d1")
+   +'<rect x="-24" y="-10" width="48" height="20" rx="9" fill="url(#csRes)" stroke="#8a5a2b"/>'
+   +'<ellipse cx="-8" cy="-5" rx="14" ry="3" fill="#fff" opacity="0.4"/>'
+   +'<rect x="-14" y="-10" width="5" height="20" fill="#b42318"/><rect x="-4" y="-10" width="5" height="20" fill="#7a2e0e"/><rect x="6" y="-10" width="5" height="20" fill="#b42318"/>'
+   +txt(0,30,fmtOhm(c.value||220),11,dim);
+ case "potentiometer":return line(-42,-16,-20,-16)+line(-42,16,-20,16)+line(20,0,42,0)
+   +'<ellipse cx="0" cy="25" rx="24" ry="5" fill="#000" opacity="0.35"/>'
+   +'<rect x="-20" y="-22" width="40" height="44" rx="6" fill="url(#csPot)" stroke="#0b2a5b"/>'
+   +'<circle cx="0" cy="0" r="12" fill="url(#csMetal)" stroke="#475467"/>'
+   +line(0,0,Math.cos(((c.pos==null?.5:c.pos)*1.6-.8)*Math.PI)*11,Math.sin(((c.pos==null?.5:c.pos)*1.6-.8)*Math.PI)*11,3,"#fdb022")
+   +txt(0,38,fmtOhm(c.value||10000),11,dim);
+ case "capacitor":return '<ellipse cx="0" cy="24" rx="22" ry="5" fill="#000" opacity="0.35"/>'
+   +line(-42,0,-17,0,2.6,"#c0c7d1")+line(17,0,42,0,2.6,"#c0c7d1")
+   +'<rect x="-17" y="-21" width="34" height="42" rx="7" fill="url(#csCap)" stroke="#0b1220"/>'
+   +'<ellipse cx="0" cy="-21" rx="17" ry="5" fill="url(#csMetal)"/>'
+   +'<rect x="7" y="-16" width="7" height="34" fill="#d0d5dd" opacity="0.85"/>'
+   +txt(-5,4,"−",13)+txt(0,36,(c.value||100)+"µF",11,dim);
+ case "inductor":{var glow=Math.min(1,I*4);
+   return line(-42,0,-28,0)+line(28,0,42,0)
+   +'<rect x="-30" y="-13" width="60" height="26" rx="8" fill="#3b2a1a" opacity="0.55"/>'
+   +'<path d="M-28 0 a7 10 0 0 1 14 0 a7 10 0 0 1 14 0 a7 10 0 0 1 14 0 a7 10 0 0 1 14 0" fill="none" stroke="#b87333" stroke-width="4.4"/>'
+   +'<path d="M-28 -3 a7 10 0 0 1 14 0 a7 10 0 0 1 14 0 a7 10 0 0 1 14 0 a7 10 0 0 1 14 0" fill="none" stroke="#f0b27a" stroke-width="1.6"/>'
+   +(glow>0.05?'<path d="M-24 -22 Q0 -34 24 -22 M-24 22 Q0 34 24 22" fill="none" stroke="#fdb022" stroke-width="2" opacity="'+glow+'"/>':"")
+   +txt(0,38,"bobina",11,dim);}
+ case "diode":return '<ellipse cx="0" cy="14" rx="22" ry="4" fill="#000" opacity="0.3"/>'
+   +line(-42,0,-18,0,2.6,"#c0c7d1")+line(18,0,42,0,2.6,"#c0c7d1")
+   +'<rect x="-18" y="-10" width="36" height="20" rx="9" fill="url(#csBlack)" stroke="#000"/>'
+   +'<rect x="9" y="-10" width="6" height="20" fill="#e6edf3"/>'
+   +'<ellipse cx="-6" cy="-5" rx="10" ry="2.6" fill="#fff" opacity="0.35"/>';
+ case "led":{var b=Math.min(1,I/0.02);
+   return '<ellipse cx="0" cy="17" rx="20" ry="4" fill="#000" opacity="0.3"/>'
+   +line(-42,0,-15,0,2.6,"#c0c7d1")+line(17,0,42,0,2.6,"#c0c7d1")
+   +(b>0.03?'<circle cx="0" cy="0" r="'+(22+18*b)+'" fill="'+(c.color||"#f04438")+'" opacity="'+(0.38*b)+'"/>':"")
+   +'<rect x="-17" y="-14" width="6" height="28" rx="2" fill="'+(b>0.03?(c.color||"#d92d20"):"#5c1a12")+'"/>'
+   +'<path d="M-11 -13 L5 -13 Q19 0 5 13 L-11 13 Z" fill="'+(c.color||"url(#csLed)")+'" opacity="'+(b>0.03?1:0.75)+'"/>'
+   +'<ellipse cx="-2" cy="-6" rx="8" ry="3" fill="#fff" opacity="'+(0.35+0.4*b)+'"/>'
+   +'<path d="M-4 7 L1 -4 L6 7" fill="none" stroke="#ffd9d4" stroke-width="1.8" opacity="'+(0.4+0.6*b)+'"/>';}
+ case "npn":case "pnp":{var npn=c.type==="npn";
+   return '<ellipse cx="2" cy="27" rx="24" ry="5" fill="#000" opacity="0.35"/>'
+   +line(-42,0,-14,0,2.6,"#c0c7d1")+line(14,-14,24,-30,2.6,"#c0c7d1")+line(14,14,24,30,2.6,"#c0c7d1")
+   +'<path d="M-14 -22 L8 -22 Q22 -22 22 0 Q22 22 8 22 L-14 22 Z" fill="url(#csBlack)" stroke="#000"/>'
+   +'<rect x="-14" y="-22" width="5" height="44" fill="#344054"/>'
+   +'<ellipse cx="2" cy="-13" rx="11" ry="3.4" fill="#fff" opacity="0.22"/>'
+   +txt(4,4,npn?"NPN":"PNP",11,"#d0d5dd");}
+ case "nmos":case "pmos":{var nm2=c.type==="nmos";
+   return '<ellipse cx="2" cy="27" rx="24" ry="5" fill="#000" opacity="0.35"/>'
+   +line(-42,0,-14,0,2.6,"#c0c7d1")+line(14,-14,24,-30,2.6,"#c0c7d1")+line(14,14,24,30,2.6,"#c0c7d1")
+   +'<path d="M-14 -22 L8 -22 Q22 -22 22 0 Q22 22 8 22 L-14 22 Z" fill="url(#csBlack)" stroke="#000"/>'
+   +'<rect x="-14" y="-22" width="5" height="44" fill="#344054"/>'
+   +'<ellipse cx="2" cy="-13" rx="11" ry="3.4" fill="#fff" opacity="0.22"/>'
+   +txt(4,4,nm2?"NMOS":"PMOS",10,"#d0d5dd")
+   +txt(-26,-8,"G",10,dim)+txt(30,-32,nm2?"D":"S",10,dim)+txt(30,40,nm2?"S":"D",10,dim);}
+ case "switch":return '<ellipse cx="0" cy="19" rx="30" ry="5" fill="#000" opacity="0.35"/>' 
+   +line(-42,0,-26,0,2.6,"#c0c7d1")+line(26,0,42,0,2.6,"#c0c7d1")
+   +'<rect x="-26" y="-16" width="52" height="32" rx="7" fill="url(#csMetal)" stroke="#475467"/>'
+   +'<circle cx="-19" cy="-9" r="2.6" fill="#475467"/><circle cx="19" cy="-9" r="2.6" fill="#475467"/>'
+   +'<circle cx="-19" cy="9" r="2.6" fill="#475467"/><circle cx="19" cy="9" r="2.6" fill="#475467"/>'
+   +(c.on?line(0,6,13,-13,5,"#1f2937")+'<circle cx="14" cy="-14" r="6" fill="url(#csBlack)"/>'
+         :line(0,6,-13,-13,5,"#1f2937")+'<circle cx="-14" cy="-14" r="6" fill="url(#csBlack)"/>')
+   +'<circle cx="0" cy="7" r="5" fill="#98a2b3" stroke="#475467"/>'
+   +txt(0,32,c.on?"ligado":"desligado",11,dim);
+ case "button":return '<ellipse cx="0" cy="19" rx="26" ry="5" fill="#000" opacity="0.35"/>'
+   +line(-42,0,-20,0,2.6,"#c0c7d1")+line(20,0,42,0,2.6,"#c0c7d1")
+   +'<rect x="-20" y="-15" width="40" height="30" rx="7" fill="url(#csBlack)" stroke="#000"/>'
+   +'<circle cx="0" cy="0" r="'+(c.on?9:11)+'" fill="url(#csBtn)" stroke="#7a271a"/>'
+   +'<ellipse cx="-3" cy="-4" rx="5" ry="2.4" fill="#fff" opacity="0.5"/>'
+   +txt(0,32,"aperte",11,dim);
+ case "lamp":{var lb=Math.min(1,I/0.1);
+   return line(-42,0,-18,0)+line(18,0,42,0)
+   +(lb>0.03?'<circle cx="0" cy="0" r="'+(24+18*lb)+'" fill="#fdb022" opacity="'+(0.4*lb)+'"/>':"")
+   +'<circle cx="0" cy="0" r="18" fill="url(#csLamp)" stroke="#98a2b3"/>'
+   +'<ellipse cx="-6" cy="-8" rx="7" ry="3.4" fill="#fff" opacity="0.55"/>'
+   +'<path d="M-8 8 L-3 -6 L3 6 L8 -8" fill="none" stroke="#7a4a00" stroke-width="2.2"/>';}
+ case "motor":{var spin=I>0.02;
+   return line(-42,0,-22,0)+line(22,0,42,0)
+   +'<ellipse cx="0" cy="25" rx="24" ry="5" fill="#000" opacity="0.35"/>'
+   +'<circle cx="0" cy="0" r="22" fill="url(#csMetal)" stroke="#475467"/>'
+   +'<circle cx="0" cy="0" r="15" fill="none" stroke="#667085" stroke-width="2"/>'
+   +'<g class="'+(spin?"rotor":"")+'"><path d="M0 -16 L5 0 L0 16 L-5 0 Z" fill="#84caff"/><path d="M-16 0 L0 5 L16 0 L0 -5 Z" fill="#2e90fa"/></g>'
+   +txt(0,38,"motor",11,dim);}
+ case "buzzer":{var bz=I>0.01;
+   return line(-42,0,-16,0)+line(16,0,42,0)
+   +'<ellipse cx="-4" cy="23" rx="22" ry="5" fill="#000" opacity="0.35"/>'
+   +'<rect x="-17" y="-19" width="30" height="38" rx="8" fill="url(#csBlack)" stroke="#000"/>'
+   +'<circle cx="-2" cy="0" r="7" fill="#000" stroke="#475467"/>'
+   +'<ellipse cx="-8" cy="-12" rx="8" ry="3" fill="#fff" opacity="0.25"/>'
+   +(bz?'<path d="M12 -12 Q20 0 12 12 M20 -18 Q32 0 20 18" fill="none" stroke="#fdb022" stroke-width="2.4"/>':"")
+   +txt(0,38,"buzina",11,dim);}
+ case "fuse":{var bl=(blown[c.id]||c.blown);
+   return line(-42,0,-24,0)+line(24,0,42,0)
+   +'<rect x="-24" y="-9" width="48" height="18" rx="8" fill="url(#csGlass)" stroke="#98a2b3"/>'
+   +'<rect x="-24" y="-9" width="9" height="18" fill="url(#csMetal)"/><rect x="15" y="-9" width="9" height="18" fill="url(#csMetal)"/>'
+   +(bl?'<path d="M-18 0 L-4 0 M4 -5 L18 0" stroke="#b42318" stroke-width="2.4"/>':line(-18,0,18,0,2.4,"#7a4a00"))
+   +txt(0,30,bl?"queimado":"1A",11,bl?"#f97066":dim);}
+ case "ground":return line(0,-24,0,2)+line(-18,2,18,2,3)+line(-12,9,12,9,3)+line(-6,16,6,16,3)
+   +txt(0,34,"GND",11,dim);
+ case "pin":return '<ellipse cx="0" cy="15" rx="14" ry="4" fill="#000" opacity="0.3"/>'
+   +'<rect x="-11" y="-11" width="22" height="22" rx="4" fill="#1f2937" stroke="#000"/>'
+   +'<rect x="-3.4" y="-15" width="6.8" height="30" rx="2" fill="url(#csGold)" stroke="#8a5a12"/>'
+   +txt(0,32,c.label||"pino",11.5,"#e9d5ff");
+ case "note":return noteSVG(c,"#fff3a3");
+ case "chip":{var d=chipDef(c);if(!d)return txt(0,0,"?",14);
+   var ps=pinsOf(c),maxY=30;ps.forEach(function(p){maxY=Math.max(maxY,Math.abs(p.y)+16);});
+   var active=false;if(lastSim){Object.keys(lastSim.currents).forEach(function(u){
+     if(u.indexOf(c.id+"/")===0&&Math.abs(lastSim.currents[u])>0.005)active=true;});}
+   var s='<ellipse cx="0" cy="'+(maxY+4)+'" rx="52" ry="6" fill="#000" opacity="0.4"/>';
+   ps.forEach(function(p){s+='<rect x="'+(p.x<0?-58:46)+'" y="'+(p.y-3)+'" width="12" height="6" rx="2" fill="url(#csMetal)" stroke="#667085"/>';});
+   s+='<rect x="-46" y="'+(-maxY)+'" width="92" height="'+(2*maxY)+'" rx="8" fill="url(#csChip)" stroke="#000" stroke-width="1.6"/>'
+     +'<path d="M-10 '+(-maxY)+' a10 10 0 0 0 20 0" fill="#14532d" stroke="#475467"/>'
+     +'<ellipse cx="-16" cy="'+(-maxY+12)+'" rx="20" ry="4" fill="#fff" opacity="0.14"/>'
+     +txt(0,4,d.name.length>12?d.name.slice(0,12):d.name,12.5,"#e6edf3")
+     +'<circle cx="34" cy="'+(-maxY+12)+'" r="4.5" fill="'+(active?"#32d583":"#475467")+'"/>';
+   ps.forEach(function(p){s+=line(p.x<0?-58:46,p.y,p.x<0?-46:58,p.y,2.6,dim)
+     +txt(p.x<0?-42:42,p.y+3.5,(p.label||"").slice(0,7),9.5,"#c4b5fd",p.x<0?"start":"end");});
+   return s;}
+ }
+ return "";}
+function fmtI(I){var a=Math.abs(I);
+ if(a>=1)return I.toFixed(2)+"A";if(a>=0.001)return (I*1000).toFixed(1)+"mA";
+ if(a>=0.000001)return (I*1000000).toFixed(0)+"µA";return "0mA";}
+function fmtOhm(v){return v>=1000?((v/1000).toString().replace(".",","))+"kΩ":v+"Ω";}
+function grad(id,stops){var g='<linearGradient id="'+id+'" x1="0" y1="0" x2="0" y2="1">';
+ stops.forEach(function(st){g+='<stop offset="'+st[0]+'" stop-color="'+st[1]+'"/>';});
+ return g+"</linearGradient>";}
+function wireRoute(w){
+ var ca=findComp(w.a.comp),cb=findComp(w.b.comp);if(!ca||!cb)return null;
+ var pa=pinPos(ca,w.a.pin),pb=pinPos(cb,w.b.pin);
+ var ax0=pa.x+(pa.ox>0?34:pa.ox<0?-34:0),bx0=pb.x+(pb.ox>0?34:pb.ox<0?-34:0);
+ var hasPts=w.points&&w.points.length;
+ var dx=hasPts?0:Math.max(12-Math.min(ax0,bx0),Math.min(788-Math.max(ax0,bx0),w.dx||0));
+ var ax=ax0+dx,bx=bx0+dx;
+ var midY=Math.max(18,Math.min(482,(pa.y+pb.y)/2+(w.dy||0)));
+ var elbows=hasPts?w.points:[{x:ax,y:midY},{x:bx,y:midY}];
+ var pts=[{x:pa.x,y:pa.y},{x:ax,y:pa.y}].concat(elbows,[{x:bx,y:pb.y},{x:pb.x,y:pb.y}]);
+ return {pts:pts,elbows:elbows,pa:pa,pb:pb};}
+function distSeg(p,a,b){
+ var vx=b.x-a.x,vy=b.y-a.y,len2=vx*vx+vy*vy;
+ var t=len2?Math.max(0,Math.min(1,((p.x-a.x)*vx+(p.y-a.y)*vy)/len2)):0;
+ var dx=p.x-(a.x+t*vx),dy=p.y-(a.y+t*vy);
+ return Math.sqrt(dx*dx+dy*dy);}
+function wiresAt(pt){
+ var out=[];
+ state.wires.forEach(function(w){var r=wireRoute(w);if(!r)return;
+  var best=1e9;for(var i=0;i<r.pts.length-1;i++)best=Math.min(best,distSeg(pt,r.pts[i],r.pts[i+1]));
+  if(best<=18)out.push({id:w.id,dist:best});});
+ out.sort(function(a,b){return a.dist-b.dist;});
+ return out;}
+/* ---------- idioma PT/EN ---------- */
+var I18N_EN={
+"Visual realista: Ligado":"Realistic view: On","Visual realista: Desligado":"Realistic view: Off",
+"Só mover":"Pan only","Só mover: ligado":"Pan only: on","Tela":"Screen","Projeto":"Project",
+"+ Novo projeto":"+ New project","↩ Desfazer":"↩ Undo","↪ Refazer":"↪ Redo",
+"Apagar projeto":"Delete project","Exportar":"Export","Importar":"Import","Salva sozinho":"Auto-saves",
+"Qual o tamanho da placa?":"What board size?","Escolha o tamanho da placa do novo projeto.":"Choose the board size for the new project.",
+"Muito pequena":"Very small","circuitinho rápido":"quick little circuit","Pequena":"Small","bem enxuta":"nice and compact",
+"Média":"Medium","o tamanho clássico":"the classic size","Grande":"Large","muito espaço":"lots of room",
+"Enorme":"Huge","projeto gigante":"giant project","Cancelar":"Cancel",
+"Apagar o projeto?":"Delete this project?","Tem certeza?":"Are you sure?",
+"Seu chip":"Your chip","Ferramentas":"Tools","Criar chip da placa":"Create chip from board",
+"Multímetro":"Multimeter","Osciloscópio":"Oscilloscope","Grade":"Grid","Grade: ligada":"Grid: on",
+"Som":"Sound","Som: ligado":"Sound: on","Exemplos…":"Examples…","Limpar placa":"Clear board",
+"Salvar chip e voltar":"Save chip and go back","Cancelar edição do chip":"Cancel chip editing",
+"Começando":"Getting started","Proteção e energia":"Protection & power","Sinais e lógica":"Signals & logic",
+"1 · LED e resistor":"1 · LED and resistor","2 · Divisor de tensão":"2 · Voltage divider",
+"3 · Potenciômetro (dimmer)":"3 · Potentiometer (dimmer)","4 · Ligação em paralelo":"4 · Parallel wiring",
+"5 · Diodo: mão única":"5 · Diode: one-way street","6 · Fusível salvando o circuito":"6 · Fuse saving the circuit",
+"7 · Capacitor guardando carga":"7 · Capacitor storing charge","8 · Motor e diodo de roda-livre":"8 · Motor and flyback diode",
+"9 · Pisca-pisca (clock)":"9 · Blinker (clock)","10 · Porta OR (OU)":"10 · OR gate",
+"11 · Porta NOT (NÃO)":"11 · NOT gate","12 · Porta AND (E)":"12 · AND gate",
+"13 · MOSFET como chave":"13 · MOSFET as a switch","14 · Criando um chip":"14 · Creating a chip",
+"Bateria":"Battery","Fonte de sinal":"Signal source","Resistor":"Resistor","Potenciômetro":"Potentiometer",
+"Capacitor":"Capacitor","Bobina":"Inductor","Diodo":"Diode","Transistor NPN":"NPN transistor",
+"Transistor PNP":"PNP transistor","Interruptor":"Switch","Botão":"Button","Lâmpada":"Lamp",
+"Motor":"Motor","Buzina":"Buzzer","Fusível 1A":"1A fuse","Terra (GND)":"Ground (GND)",
+"Pino externo":"External pin","Nota":"Note","MEUS CHIPS":"MY CHIPS","Meus chips":"My chips",
+"componentes":"components","chip(s) seu(s)":"chip(s) of yours",
+"Comece assim:":"Start like this:",
+"1. Toque num item da lista pra colocar na placa.":"1. Tap an item in the list to place it on the board.",
+"2. Toque num conector e depois em outro pra ligar o fio.":"2. Tap a connector, then another, to wire them.",
+"3. Toque num componente pra ajustar, girar ou apagar.":"3. Tap a component to adjust, rotate or delete it.",
+"Sem ideia? Abra um dos Exemplos abaixo.":"No idea yet? Open one of the Examples below.",
+"Voltagem":"Voltage","Valor exato":"Exact value","Girar":"Rotate","Duplicar":"Duplicate","Apagar":"Delete",
+"Ligar":"Turn on","Desligar":"Turn off","Apertar":"Press","Soltar":"Release","Cor:":"Color:",
+"Queimado:":"Burned out:","Trocar por peça nova":"Replace with a new part","Trocar fusível":"Replace fuse",
+"Abrir e corrigir por dentro":"Open and fix inside","Apagar chip da biblioteca":"Delete chip from library",
+"Nome do chip":"Chip name","Renomear":"Rename","Apagar fio":"Delete wire","Endireitar fio":"Straighten wire",
+"Apagar última dobra":"Delete last bend","Deletar conexão":"Delete connection","Ligar fio daqui":"Wire from here",
+"Agora toque no outro terminal para ligar o fio.":"Now tap the other terminal to connect the wire.",
+"Peça queimada:":"Burned part:","Toque nela pra trocar por uma nova.":"Tap it to replace it with a new one.",
+"esquentando! Corrige antes que queime.":"is overheating! Fix it before it burns.",
+"Curto-circuito! A bateria está sofrendo":"Short circuit! The battery is suffering",
+"O fusível queimou e salvou o circuito. Toque nele pra trocar.":"The fuse blew and saved the circuit. Tap it to replace it.",
+"Editando por dentro do chip":"Editing inside the chip",
+"corrija o circuito e aperte Salvar chip e voltar.":"fix the circuit and press Save chip and go back.",
+"Você está editando por dentro do chip":"You are editing inside the chip",
+"Corrija o circuito e salve.":"Fix the circuit and save it.",
+"Chip atualizado por dentro. Todas as cópias dele já usam a correção.":"Chip updated inside. Every copy already uses the fix.",
+"Esse é o único projeto — crie outro antes de apagar este.":"This is the only project — create another before deleting this one.",
+"vai ser apagado. Dá pra desfazer com Ctrl+Z.":"will be deleted. You can undo with Ctrl+Z.",
+"O projeto":"The project","Projeto novo com placa":"New project with a","Bom circuito!":"Happy building!",
+"muito pequena":"very small","pequena":"small","média":"medium","grande":"large","enorme":"huge",
+"Importado com sucesso: projetos e chips restaurados do arquivo.":"Imported successfully: projects and chips restored from file.",
+"Esse arquivo não é um backup válido do simulador.":"That file is not a valid simulator backup.",
+"Coloque pelo menos um Pino externo: ele vira a perna do chip.":"Place at least one External pin: it becomes the chip leg.",
+"Monte o circuito primeiro, depois crie o chip.":"Build the circuit first, then create the chip.",
+"agora existe e está na fileira de cima. Ligue a bateria e teste.":"now exists and is in the list above. Hook up a battery and test it.",
+"Pronto: o chip":"Done: the chip","QUEIMADO":"BURNED","queimado":"blown","bobina":"inductor","buzina":"buzzer",
+"PLACA DE CIRCUITOS":"CIRCUIT BOARD","PLANO ELÉTRICO":"ELECTRICAL SCHEMATIC",
+"Toque em dois conectores para medir a diferença.":"Tap two connectors to measure the difference.",
+"Toque num conector para ver a onda dele.":"Tap a connector to see its waveform.",
+"Diferença:":"Difference:","Onda:":"Wave:","Quadrada":"Square","Senoidal":"Sine","Frequência":"Frequency",
+"Resistência":"Resistance","Capacitância":"Capacitance","Indutância":"Inductance","Giro":"Turn",
+"Sem nome":"Untitled","Projeto ":"Project ","Chip ":"Chip ",
+"Salvo sozinho às":"Auto-saved at","queimou:":"burned out:",
+"Toque nele pra trocar a peça.":"Tap it to replace the part.",
+"esquentando:":"overheating:","Desliga ou corrige antes que queime.":"Turn it off or fix it before it burns.",
+"O chip precisa de pelo menos um Pino externo pra salvar.":"The chip needs at least one External pin to save.",
+"Exportado: projetos e chips num arquivo só. Guarde ele como backup.":"Exported: projects and chips in one file. Keep it as a backup.",
+"Não consegui exportar neste navegador.":"Could not export in this browser.",
+"Só mover ligado: arraste em qualquer lugar da placa pra mover a vista. Desligue pra editar.":"Pan only on: drag anywhere on the board to move the view. Turn it off to edit.",
+"corrija o circuito e aperte Salvar chip e voltar.":"fix the circuit and press Save chip and go back.",
+"curto-circuito":"short circuit","corrente demais no LED":"too much current in the LED",
+"tensão reversa no LED":"reverse voltage on the LED","corrente demais no diodo":"too much current in the diode",
+"tensão reversa no diodo":"reverse voltage on the diode","potência demais no resistor":"too much power in the resistor",
+"potência demais no potenciômetro":"too much power in the potentiometer",
+"tensão demais no capacitor":"too much voltage on the capacitor","capacitor ligado invertido":"capacitor wired backwards",
+"corrente demais na bobina":"too much current in the inductor","corrente demais no transistor":"too much current in the transistor",
+"tensão demais no transistor":"too much voltage on the transistor","potência demais no MOSFET":"too much power in the MOSFET",
+"tensão demais no gate":"too much voltage on the gate","tensão demais na lâmpada":"too much voltage on the lamp",
+"tensão demais no motor":"too much voltage on the motor","tensão demais na buzina":"too much voltage on the buzzer",
+"corrente demais nos contatos":"too much current through the contacts",
+"1) A bateria empurra a corrente pelo fio.":"1) The battery pushes current through the wire.","O resistor de 220Ω limita a corrente: sem ele o LED queima!":"The 220Ω resistor limits the current: without it the LED burns!","Desligue o interruptor e o LED apaga: o caminho abriu.":"Turn the switch off and the LED goes out: the path is open.","Dois resistores iguais em série dividem a tensão ao meio.":"Two equal resistors in series split the voltage in half.","No meio dos dois: 4,5V. Confira com o Multímetro!":"In the middle: 4.5V. Check it with the Multimeter!","É assim que sensores e entradas de chip leem sinais.":"This is how sensors and chip inputs read signals.","O potenciômetro é um divisor de tensão que você gira.":"The potentiometer is a voltage divider you turn.","Clique nele e arraste o giro: o brilho do LED muda.":"Click it and drag the turn: the LED brightness changes.","O resistor de 220Ω protege o LED no giro máximo.":"The 220Ω resistor protects the LED at full turn.","Em paralelo, cada peça recebe os 9V inteiros.":"In parallel, each part gets the full 9V.","Aperte o botão: lâmpada e buzina ligam juntas.":"Press the button: lamp and buzzer turn on together.","Se uma queimar, a outra continua funcionando.":"If one burns out, the other keeps working.","O diodo é uma rua de mão única: só passa num sentido.":"The diode is a one-way street: current flows one way only.","Gire a bateria (botão Girar) e o LED apaga:":"Rotate the battery (Rotate button) and the LED goes out:","o diodo bloqueia a corrente ao contrário e protege o circuito.":"the diode blocks reverse current and protects the circuit.","O fusível se sacrifica pra salvar o resto do circuito.":"The fuse sacrifices itself to save the rest of the circuit.","Ligue o interruptor: ele faz um curto-circuito!":"Flip the switch: it makes a short circuit!","O fusível queima, a bateria e o LED sobrevivem.":"The fuse blows, the battery and LED survive.","O capacitor guarda carga, igual uma caixinha de energia.":"The capacitor stores charge, like a little energy box.","Desligue o interruptor: o LED fica aceso um tempo,":"Turn the switch off: the LED stays lit a while,","gastando a carga guardada no capacitor.":"spending the charge stored in the capacitor.","Motor é bobina: ao desligar, ele devolve um pico de tensão.":"A motor is a coil: switching off sends back a voltage spike.","O diodo ao contrário absorve esse pico e protege a chave.":"The reversed diode absorbs that spike and protects the switch.","Isso se chama diodo de roda-livre.":"This is called a flyback diode.","A fonte de sinal liga e desliga sozinha: é um relógio (clock).":"The signal source turns on and off by itself: it is a clock.","Clique nela e mude a frequência: o pisca acelera.":"Click it and change the frequency: blinking speeds up.","Veja a onda no Osciloscópio!":"See the wave on the Oscilloscope!","Porta OR (OU): basta UM botão apertado pro LED acender.":"OR gate: just ONE button pressed lights the LED.","Botões em paralelo = qualquer caminho serve.":"Buttons in parallel = any path works.","Porta NOT (NÃO): o LED fica aceso... até apertar o botão!":"NOT gate: the LED stays on... until you press the button!","O transistor inverte o sinal: é a base de todo computador.":"The transistor inverts the signal: the basis of every computer.","Porta AND (E): o LED só acende com A E B apertados.":"AND gate: the LED only lights with A AND B pressed.","Transistores em série = os dois precisam conduzir.":"Transistors in series = both must conduct.","O MOSFET é uma torneira elétrica: a tensão no Gate abre a passagem.":"The MOSFET is an electric tap: Gate voltage opens the flow.","Aperte o botão: quase nenhuma corrente no Gate, LED acende forte.":"Press the button: almost no Gate current, LED lights bright.","Um circuito encapsulado vira um chip reutilizável!":"An encapsulated circuit becomes a reusable chip!","Clique no chip e abra por dentro pra ver o inversor.":"Click the chip and open it inside to see the inverter.","Aperte IN: a saída inverte e o LED apaga.":"Press IN: the output inverts and the LED goes out.","Nenhuma conexão aqui ainda.":"No connections here yet.","Cancelar ligação":"Cancel wiring","Ligado a":"Connected to","Meus chips:":"My chips:","nenhum ainda — você cria":"none yet — you create them","Toque em dois conectores pra medir. Toque de novo pra recomeçar.":"Tap two connectors to measure. Tap again to restart.","entre as pontas":"between the probes","Multímetro: ligado":"Multimeter: on","Osciloscópio: ligado":"Oscilloscope: on","Edição cancelada, chip como estava.":"Editing canceled, chip unchanged.","Inversor (exemplo)":"Inverter (example)","Aperte":"Press","MÉDIA":"MEDIUM","PEQUENA":"SMALL","GRANDE":"LARGE","ENORME":"HUGE","MUITO PEQUENA":"VERY SMALL","REV 3":"REV 3","pino":"pin","ligado":"on","desligado":"off","Desfazer (Ctrl+Z)":"Undo (Ctrl+Z)","Refazer (Ctrl+Y)":"Redo (Ctrl+Y)","Escala do visualizador":"Viewer scale","Diminuir zoom":"Zoom out","Aumentar zoom":"Zoom in","Diminuir escala do visualizador":"Decrease viewer scale","Aumentar escala do visualizador":"Increase viewer scale","Projetos salvos":"Saved projects","Nome do projeto":"Project name","Exemplos prontos":"Ready examples","Escolher tamanho da placa":"Choose board size","Confirmar apagar projeto":"Confirm project deletion","Placa de circuitos":"Circuit board","Nome do chip (ex.: ReLU)":"Chip name (e.g. ReLU)","// guia rápido:":"// quick guide:"
+};
+var I18N_KEYS=Object.keys(I18N_EN).sort(function(a,b){return b.length-a.length;});
+function trText(t){
+ if(state.lang!=="en"||!t)return t;
+ var out=t;
+ for(var i=0;i<I18N_KEYS.length;i++){
+  var k=I18N_KEYS[i];
+  if(out.indexOf(k)>=0)out=out.split(k).join(I18N_EN[k]);}
+ return out;}
+function translateUI(){
+ if(!document.querySelector)return;var root=document.querySelector(".cs");if(!root||!root.querySelectorAll)return;
+ var walker=document.createTreeWalker?document.createTreeWalker(root,NodeFilter.SHOW_TEXT):null;
+ if(walker){var node;
+  while((node=walker.nextNode())){
+   if(node._pt===undefined||node.nodeValue!==node._shown)node._pt=node.nodeValue;
+   var want=state.lang==="en"?trText(node._pt):node._pt;
+   node._shown=want;
+   if(node.nodeValue!==want)node.nodeValue=want;}}
+ root.querySelectorAll("input[placeholder]").forEach(function(el){
+  if(el._ptPh===undefined)el._ptPh=el.getAttribute("placeholder");
+  el.setAttribute("placeholder",state.lang==="en"?trText(el._ptPh):el._ptPh);});
+ root.querySelectorAll("[title],[aria-label]").forEach(function(el){
+  ["title","aria-label"].forEach(function(attr){
+   var v=el.getAttribute(attr);if(!v)return;
+   var key="_pt_"+attr;
+   if(el[key]===undefined||v!==el[key+"_shown"])el[key]=v;
+   var want=state.lang==="en"?trText(el[key]):el[key];
+   el[key+"_shown"]=want;
+   if(v!==want)el.setAttribute(attr,want);});});
+ var hint=root.querySelector(".hint");
+ if(hint){if(hint._ptHtml===undefined)hint._ptHtml=hint.innerHTML;
+  var hintEn="<b>// quick guide:</b> <b>Realistic view on:</b> parts look like the real thing, on the green board. <b>Off:</b> everything becomes an electrical schematic with technical symbols. Your project <b>auto-saves</b> on every change: close it midway and it reopens on the last project. Use <b>+ New project</b> to start another and the list to switch. Use <b>+</b> and <b>−</b> to zoom (on a computer, the <b>mouse wheel</b> over the board zooms where the cursor is, and <b>Delete</b> removes the selected part or wire), and drag the board background to pan — if the board is full, turn on <b>Pan only</b>. Drag components around. Tap a connector to see its options, including <b>delete connection</b>; with it selected, tap another connector to wire them. Shortcuts: <b>Ctrl+Z</b> undo, <b>Ctrl+Y</b> redo, <b>Ctrl+D</b> duplicate, <b>R</b> rotate, <b>Delete</b> remove, <b>Shift+click</b> multi-select, <b>Esc</b> clear selection. The <b>Multimeter</b> measures between two connectors and the <b>Oscilloscope</b> draws a point's voltage over time. Tap <b>any point of a wire and drag</b> to bend it there. Wire on top of another? Tap the same spot again to grab the one below. <b>There are no ready-made chips:</b> build a circuit, place <b>External pins</b> where the legs will be, name it and press <b>Create chip from board</b> — everything on the board becomes your chip, joins the list above and can be reused as many times as you like, working inside exactly like the circuit you built. You can even use your chip inside a bigger chip.";
+  var wantHint=state.lang==="en"?hintEn:hint._ptHtml;
+  if(hint.innerHTML!==wantHint)hint.innerHTML=wantHint;}
+ var chipName=document.getElementById("cs-chipname");
+ if(chipName&&state.lang==="en")chipName.setAttribute("placeholder","Chip name (e.g. ReLU)");
+ var projName=document.getElementById("cs-projname");
+ if(projName&&state.lang==="en")projName.setAttribute("placeholder","Project name");}
+function setLang(lang){
+ state.lang=lang;save();render();applyViewerScale();
+ var lm=document.getElementById("cs-langmodal");
+ if(lm&&lm.style)lm.style.display="none";}
+function settings(){
+ if(!state.settings)state.settings={};
+ var st=state.settings;
+ if(st.sound===undefined)st.sound=true;
+ if(st.grid===undefined)st.grid=false;
+ if(st.scope===undefined)st.scope=false;
+ if(st.meter===undefined)st.meter=false;
+ if(st.moveOnly===undefined)st.moveOnly=false;
+ return st;}
+function applySettings(){
+ var st=settings();
+ soundOn=!!st.sound;snapOn=!!st.grid;scopeOn=!!st.scope;
+ multiMode=!!st.meter;moveOnly=!!st.moveOnly;}
+function saveSettings(){
+ var st=settings();
+ st.sound=soundOn;st.grid=snapOn;st.scope=scopeOn;
+ st.meter=multiMode;st.moveOnly=moveOnly;save();}
+function syncSettingButtons(){
+ var pairs=[["cs-sound",soundOn,"Som: ligado","Som"],
+  ["cs-snap",snapOn,"Grade: ligada","Grade"],
+  ["cs-scope",scopeOn,"Osciloscópio: ligado","Osciloscópio"],
+  ["cs-multi",multiMode,"Multímetro: ligado","Multímetro"]];
+ pairs.forEach(function(pr){
+  var el=document.getElementById(pr[0]);if(!el)return;
+  el.textContent=pr[1]?pr[2]:pr[3];
+  el.setAttribute("aria-pressed",pr[1]?"true":"false");
+  el.className=pr[1]?"on":"";});}
+function ensureAudio(){
+ if(!soundOn)return;
+ if(!audioCtx){try{
+   var AC=window.AudioContext||window.webkitAudioContext;
+   if(AC){audioCtx=new AC();audioOsc=audioCtx.createOscillator();
+    audioGain=audioCtx.createGain();audioGain.gain.value=0;
+    audioOsc.frequency.value=880;audioOsc.type="square";
+    audioOsc.connect(audioGain);audioGain.connect(audioCtx.destination);audioOsc.start();}
+  }catch(e){}}
+ if(audioCtx&&audioCtx.resume)try{audioCtx.resume();}catch(e){}}
+function render(light){
+ lastSim=simulate();
+ var real=realistic();
+ if(!light){
+ var modeBtn=document.getElementById("cs-mode"),modeLabel=document.getElementById("cs-modelabel");
+ if(modeBtn){modeBtn.className="modebtn"+(real?" on":"");modeBtn.setAttribute("aria-pressed",real?"true":"false");}
+ if(modeLabel)modeLabel.textContent=real?"Visual realista: Ligado":"Visual realista: Desligado";
+ var ub=document.getElementById("cs-undo"),rb=document.getElementById("cs-redo");
+ if(ub)ub.disabled=!undoStack.length;if(rb)rb.disabled=!redoStack.length;
+ var zl=document.getElementById("cs-zoomlabel");
+ if(zl)zl.textContent=Math.round(view().k*100)+"%";
+ syncSettingButtons();
+ var mo=document.getElementById("cs-moveonly");
+ if(mo){mo.className=moveOnly?"on":"";mo.setAttribute("aria-pressed",moveOnly?"true":"false");
+  mo.textContent=moveOnly?"Só mover: ligado":"Só mover";}
+ }
+ if(board.className&&typeof board.className==="object")board.className.baseVal="board"+(moveOnly?" moveonly":"");
+ var s="<defs>"
+   +grad("csPcb",[[0,"#1b6b3a"],[0.55,"#14532d"],[1,"#0d3d21"]])
+   +grad("csMat",[[0,"#3db9f2"],[0.55,"#1ea3e2"],[1,"#1283c4"]])
+   +grad("csDesk",[[0,"#e8eef4"],[1,"#c3d0dd"]])
+   +grad("csBat",[[0,"#4b5563"],[0.35,"#1f2937"],[1,"#0b1220"]])
+   +grad("csRes",[[0,"#eec27f"],[0.5,"#d6a35c"],[1,"#a96f35"]])
+   +grad("csCap",[[0,"#2e5fa3"],[0.5,"#173a6b"],[1,"#0b2447"]])
+   +grad("csPot",[[0,"#2e6fd8"],[1,"#174a9e"]])
+   +grad("csBlack",[[0,"#4b5563"],[0.45,"#1f2937"],[1,"#05080f"]])
+   +grad("csChip",[[0,"#374151"],[0.4,"#111827"],[1,"#030712"]])
+   +grad("csMetal",[[0,"#f2f4f7"],[0.45,"#c0c7d1"],[0.55,"#98a2b3"],[1,"#e4e7ec"]])
+   +grad("csGold",[[0,"#ffe08a"],[0.5,"#f5c542"],[1,"#b8860b"]])
+   +grad("csLed",[[0,"#ff8a7a"],[0.5,"#f04438"],[1,"#b42318"]])
+   +grad("csBtn",[[0,"#ff8a7a"],[0.55,"#e63a2e"],[1,"#9c2418"]])
+   +grad("csLamp",[[0,"#fff6d8"],[0.6,"#ffe08a"],[1,"#f5b83d"]])
+   +grad("csGlass",[[0,"#ffffff"],[0.5,"#dbeafe"],[1,"#bfdbfe"]])
+   +'<pattern id="csdots" width="25" height="25" patternUnits="userSpaceOnUse">'
+   +'<circle cx="2" cy="2" r="1.6" fill="#ffffff" opacity="0.14"/></pattern>'
+   +'<pattern id="csgrid" width="25" height="25" patternUnits="userSpaceOnUse">'
+   +'<path d="M25 0 H0 V25" fill="none" stroke="#bcd7f2" stroke-width="1"/></pattern>'
+   +'<pattern id="csmatgrid" width="13" height="13" patternUnits="userSpaceOnUse">'
+   +'<rect x="1.5" y="1.5" width="10" height="10" rx="2" fill="#0f7ab5" opacity="0.55"/></pattern></defs>';
+ /* mesa de trabalho (fica fixa na tela; a placa se move sobre ela) */
+ if(real){
+  s+='<rect x="0" y="0" width="800" height="500" fill="url(#csMat)"/>'
+   +'<rect x="8" y="8" width="784" height="484" rx="18" fill="none" stroke="#0f7ab5" stroke-width="3" opacity="0.7"/>'
+   +'<g fill="#1283c4" stroke="#0b6aa0" stroke-width="2" opacity="0.9">'
+   +'<rect x="70" y="10" width="110" height="40" rx="7"/><rect x="190" y="10" width="110" height="40" rx="7"/>'
+   +'<rect x="310" y="10" width="110" height="40" rx="7"/><rect x="430" y="10" width="200" height="40" rx="7"/>'
+   +'<rect x="70" y="450" width="220" height="40" rx="7"/><rect x="300" y="450" width="220" height="40" rx="7"/>'
+   +'<rect x="10" y="110" width="40" height="130" rx="7"/><rect x="750" y="110" width="40" height="130" rx="7"/>'
+   +'<rect x="750" y="254" width="40" height="130" rx="7"/></g>'
+   +'<rect x="648" y="368" width="130" height="110" fill="url(#csmatgrid)" opacity="0.8"/>'
+   +'<circle cx="758" cy="30" r="18" fill="#1283c4" stroke="#0b6aa0" stroke-width="2.5"/>'
+   +'<circle cx="758" cy="30" r="9" fill="none" stroke="#7dd3fc" stroke-width="2.5"/>'
+   +'<g stroke="#0b6aa0" stroke-width="2.4" opacity="0.8">'
+   +Array.from({length:24},function(_,i){return '<line x1="12" y1="'+(64+i*16)+'" x2="'+(i%5===0?34:24)+'" y2="'+(64+i*16)+'"/>';}).join("")
+   +'</g>';
+ }else{
+  s+='<rect x="0" y="0" width="800" height="500" fill="url(#csDesk)"/>'
+   +'<rect x="14" y="12" width="772" height="476" rx="18" fill="none" stroke="#9db2c6" stroke-width="2.5" opacity="0.8"/>'
+   +'<rect x="640" y="360" width="104" height="104" fill="url(#csmatgrid)" opacity="0.25"/>';
+ }
+ s+='<g transform="translate('+view().tx+" "+view().ty+") scale("+view().k+')">';
+ var BR=boardRect();
+ if(real){
+  s+='<rect x="'+(BR.x+8)+'" y="'+(BR.y+10)+'" width="'+BR.w+'" height="'+BR.h+'" rx="18" fill="#000" opacity="0.35"/>'
+    +'<rect x="'+BR.x+'" y="'+BR.y+'" width="'+BR.w+'" height="'+BR.h+'" rx="18" fill="url(#csPcb)" stroke="#0a2f1a" stroke-width="3"/>'
+    +'<rect x="'+BR.x+'" y="'+BR.y+'" width="'+BR.w+'" height="'+BR.h+'" rx="18" fill="url(#csdots)"/>'
+    +'<g stroke="#2f9e5f" stroke-width="5" opacity="0.35" fill="none">'
+    +'<path d="M'+BR.x+' '+(BR.y+BR.h*0.18)+' H'+(BR.x+BR.w*0.38)+' L'+(BR.x+BR.w*0.48)+' '+(BR.y+BR.h*0.34)+' H'+(BR.x+BR.w)+'"/>'
+    +'<path d="M'+BR.x+' '+(BR.y+BR.h*0.86)+' H'+(BR.x+BR.w*0.42)+' L'+(BR.x+BR.w*0.52)+' '+(BR.y+BR.h*0.7)+' H'+(BR.x+BR.w)+'"/>'
+    +'<path d="M'+(BR.x+BR.w*0.14)+' '+(BR.y+BR.h)+' V'+(BR.y+BR.h*0.62)+' L'+(BR.x+BR.w*0.26)+' '+(BR.y+BR.h*0.44)+' V'+BR.y+'"/>'
+    +'<path d="M'+(BR.x+BR.w*0.86)+' '+(BR.y+BR.h)+' V'+(BR.y+BR.h*0.55)+' L'+(BR.x+BR.w*0.74)+' '+(BR.y+BR.h*0.36)+' V'+BR.y+'"/></g>'
+    +'<rect x="'+(BR.x+14)+'" y="'+(BR.y+14)+'" width="'+(BR.w-28)+'" height="'+(BR.h-28)+'" rx="12" fill="none" stroke="#ffffff" stroke-width="1.4" stroke-dasharray="7 6" opacity="0.28"/>'
+    +'<g fill="#0d3d21" stroke="#d6c27a" stroke-width="2">'
+    +'<circle cx="'+(BR.x+22)+'" cy="'+(BR.y+22)+'" r="8"/><circle cx="'+(BR.x+BR.w-22)+'" cy="'+(BR.y+22)+'" r="8"/>'
+    +'<circle cx="'+(BR.x+22)+'" cy="'+(BR.y+BR.h-22)+'" r="8"/><circle cx="'+(BR.x+BR.w-22)+'" cy="'+(BR.y+BR.h-22)+'" r="8"/></g>'
+    +'<text x="'+(BR.x+42)+'" y="'+(BR.y+27)+'" font-size="12" fill="#ffffff" opacity="0.55" font-weight="700">PLACA DE CIRCUITOS · REV 3 · '+BOARD_SIZES[state.boardSize||"media"].label.toUpperCase()+'</text>';
+ }else{
+  s+='<rect x="'+(BR.x+8)+'" y="'+(BR.y+10)+'" width="'+BR.w+'" height="'+BR.h+'" rx="6" fill="#000" opacity="0.22"/>'
+    +'<rect x="'+BR.x+'" y="'+BR.y+'" width="'+BR.w+'" height="'+BR.h+'" rx="6" fill="#f7fbff" stroke="#164e7e" stroke-width="2"/>'
+    +'<rect x="'+BR.x+'" y="'+BR.y+'" width="'+BR.w+'" height="'+BR.h+'" rx="6" fill="url(#csgrid)"/>'
+    +'<rect x="'+(BR.x+14)+'" y="'+(BR.y+14)+'" width="'+(BR.w-28)+'" height="'+(BR.h-28)+'" fill="none" stroke="#164e7e" stroke-width="1.2" opacity="0.7"/>'
+    +'<text x="'+(BR.x+28)+'" y="'+(BR.y+34)+'" font-size="12" fill="#164e7e" font-weight="700">PLANO ELÉTRICO · '+BOARD_SIZES[state.boardSize||"media"].label.toUpperCase()+'</text>';
+ }
+ state.wires.forEach(function(w){
+  var ca=findComp(w.a.comp);if(!ca)return;
+  var route=wireRoute(w);if(!route)return;
+  var v=pinVoltage(ca,w.a.pin);
+  var d=route.pts.map(function(pt,i){return (i?"L":"M")+pt.x+" "+pt.y;}).join(" ");
+  var sel=selectedWire===w.id;
+  s+='<path class="wirehit" data-wire="'+w.id+'" d="'+d+'"/>';
+  if(real){
+   s+='<path d="'+d+'" fill="none" stroke="#000" stroke-width="7" opacity="0.28" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 3)"/>'
+     +'<path class="wire'+(Math.abs(v)>0.3?" flow":"")+'" data-wire="'+w.id+'" d="'+d
+     +'" stroke="'+(sel?"#ffffff":(w.color||voltColor(v)))+'" stroke-width="'+(sel?6:4.6)+'" opacity="0.97"/>'
+     +'<path d="'+d+'" fill="none" stroke="#ffffff" stroke-width="1.3" opacity="0.28" stroke-linecap="round" transform="translate(0 -1.4)"/>';
+  }else{
+   s+='<path class="wire" data-wire="'+w.id+'" d="'+d
+     +'" stroke="'+(sel?"#f04438":(w.color||"#164e7e"))+'" stroke-width="'+(sel?3.4:2.2)+'"/>';
+  }
+  if(sel)route.elbows.forEach(function(pt){
+   s+='<circle cx="'+pt.x+'" cy="'+pt.y+'" r="8.5" fill="#ffffff" stroke="'+(real?"#14532d":"#164e7e")+'" stroke-width="2.6" pointer-events="none"/>'
+     +'<circle cx="'+pt.x+'" cy="'+pt.y+'" r="2.8" fill="'+(real?"#14532d":"#164e7e")+'" pointer-events="none"/>';});
+  });
+ state.components.forEach(function(c){
+  var sel=selected===c.id||multiSel.indexOf(c.id)>=0;
+  s+='<g class="comp" data-comp="'+c.id+'" transform="translate('+c.x+" "+c.y+") rotate("+(c.rot||0)+')">';
+  if(sel)s+='<rect x="-66" y="-48" width="132" height="96" rx="12" fill="none" stroke="'+(real?"#ffffff":"#f04438")+'" stroke-width="1.8" stroke-dasharray="6 5" opacity="0.9"/>';
+  var hitH=64;
+  if(c.type==="chip"){var hp=pinsOf(c);hp.forEach(function(pp){hitH=Math.max(hitH,Math.abs(pp.y)*2+44);});}
+  s+='<rect class="hit" x="-52" y="'+(-hitH/2)+'" width="104" height="'+hitH+'" rx="12"/>';
+  s+=bodySVG(c);
+  var heatV=heat[c.id]||0;
+  if(c.broken){
+   s+='<rect x="-52" y="-40" width="104" height="80" rx="12" fill="#1c2430" opacity="0.45"/>'
+     +'<path d="M-16 -16 L16 16 M16 -16 L-16 16" stroke="#f04438" stroke-width="5" stroke-linecap="round"/>'
+     +'<text x="0" y="36" font-size="12" fill="#f04438" text-anchor="middle" font-weight="800">QUEIMADO</text>';
+  }else if(heatV>0.22){
+   s+='<circle cx="0" cy="0" r="'+(38+heatV*16)+'" fill="#f79009" opacity="'+(0.14+heatV*0.22)+'"/>'
+     +'<path d="M-8 -34 q5 -9 0 -17 q-5 -8 1 -15 M8 -34 q5 -9 0 -17 q-5 -8 1 -15" fill="none" stroke="#98a2b3" stroke-width="3" stroke-linecap="round" opacity="0.85"/>';
+  }
+  pinsOf(c).forEach(function(p){
+   var pend=pendingPin&&pendingPin.comp===c.id&&pendingPin.pin===p.id;
+   var selPin=selectedPin&&selectedPin.comp===c.id&&selectedPin.pin===p.id;
+   if(selPin)s+='<circle cx="'+p.x+'" cy="'+p.y+'" r="13" fill="none" stroke="'+(real?"#ffffff":"#f04438")+'" stroke-width="2.4"/>';
+   s+='<circle class="pinhit" data-pincomp="'+c.id+'" data-pin="'+p.id+'" cx="'+p.x+'" cy="'+p.y+'" r="15"/>';
+   s+='<circle class="pin" data-pincomp="'+c.id+'" data-pin="'+p.id+'" cx="'+p.x+'" cy="'+p.y
+     +'" r="'+(pend?9:(real?6.5:4.6))+'" fill="'+(pend?"#ffffff":(real?voltColor(pinVoltage(c,p.id)):"#ffffff"))+'"'
+     +(real?"":' stroke="#164e7e"')+'/>';
+   if(p.label&&c.type!=="chip")s+='<text x="'+p.x+'" y="'+(p.y-11)+'" font-size="10" fill="'+(real?"#d0d5dd":"#164e7e")+'" text-anchor="middle" font-weight="700">'+esc(p.label)+"</text>";});
+  s+="</g>";});
+ if(multiMode){[["#d92d20",probeA],["#1c2430",probeB]].forEach(function(pr){
+   if(!pr[1])return;var pc=findComp(pr[1].comp);if(!pc)return;
+   var pp=pinPos(pc,pr[1].pin);
+   s+='<circle cx="'+pp.x+'" cy="'+pp.y+'" r="13" fill="none" stroke="'+pr[0]+'" stroke-width="3"/>'
+     +'<circle cx="'+pp.x+'" cy="'+pp.y+'" r="4" fill="'+pr[0]+'"/>';});}
+ board.innerHTML=s+"</g>";
+ if(light){
+  /* atualização leve: só a placa. Painel, paleta e botões ficam intactos
+     pra não roubar o clique de ninguém. Só a medição ao vivo muda o texto. */
+  var meas=document.getElementById("cs-measure");
+  if(meas&&selected){var mc=findComp(selected);
+   if(mc){var mI=lastSim?Math.abs(lastSim.currents[mc.id]||0):0;
+    var mp=pinsOf(mc).map(function(pp){return pinVoltage(mc,pp.id);});
+    var md=mp.length?Math.max.apply(null,mp)-Math.min.apply(null,mp):0;
+    meas.textContent=fmtI(mI)+" · "+(md*mI>=1?(md*mI).toFixed(2)+"W":(md*mI*1000).toFixed(0)+"mW");}}
+ }else{
+ /* paleta (só reconstrói se os chips mudarem) */
+ var palSig=state.chips.map(function(d){return d.id+":"+d.name;}).join("|");
+ if(palSig!==render._palSig){render._palSig=palSig;
+  var ph="";
+  ORDER.forEach(function(t){ph+='<button type="button" data-add="'+t+'">'+esc(DEFS[t].name)+"</button>";});
+  ph+='<span class="sep">Meus chips:</span>';
+  if(!state.chips.length)ph+='<span class="sep">nenhum ainda — você cria</span>';
+  state.chips.forEach(function(d){ph+='<button type="button" class="chipbtn" data-addchip="'+d.id+'">'+esc(d.name)+"</button>";});
+  pal.innerHTML=ph;}
+ if(!skipInspector)renderInspector();
+ renderProjects();
+ }
+ var brokenList=state.components.filter(function(c){return c.broken;});
+ var hotList=state.components.filter(function(c){return !c.broken&&(heat[c.id]||0)>0.22;});
+ if(brokenList.length){statusEl.textContent="💥 Peça queimada: "+brokenList.map(function(c){return compName(c);}).join(", ")
+   +". Toque nela pra trocar por uma nova.";statusEl.className="status warn";}
+ else if(hotList.length){statusEl.textContent="⚠ "+hotList.map(function(c){return compName(c);}).join(", ")
+   +" esquentando! Corrige antes que queime.";statusEl.className="status warn";}
+ else if(lastSim.batteryI>2){statusEl.textContent="Curto-circuito! A bateria está sofrendo ("+lastSim.batteryI.toFixed(1)+"A).";statusEl.className="status warn";}
+ else if(pendingPin){statusEl.textContent="Agora toque no outro terminal para ligar o fio.";statusEl.className="status";}
+ else if(editingChip){var ed=null;state.chips.forEach(function(d){if(d.id===editingChip)ed=d;});
+  statusEl.textContent="Editando por dentro do chip "+(ed?ed.name:"")+" — Salvar chip e voltar quando terminar.";
+  statusEl.className="status";}
+ else{statusEl.textContent=state.components.length+" componentes · "+state.chips.length+" chip(s) seu(s)";statusEl.className="status";}
+ var sce=light?null:document.getElementById("cs-savechipedit"),cce=light?null:document.getElementById("cs-canceledit");
+ if(sce&&sce.style)sce.style.display=editingChip?"":"none";
+ if(cce&&cce.style)cce.style.display=editingChip?"":"none";
+ var eb=light?null:document.getElementById("cs-editbar");
+ if(eb&&eb.style){eb.style.display=editingChip?"flex":"none";
+  if(editingChip){var ed2=null;state.chips.forEach(function(d){if(d.id===editingChip)ed2=d;});
+   var et=document.getElementById("cs-edittext");
+   if(et)et.textContent="Você está editando por dentro do chip \u201C"+(ed2?ed2.name:"")+"\u201D. Corrija o circuito e salve.";}}
+ translateUI();
+}
+var projSig="";
+function renderProjects(){
+ ensureProjects();
+ var sel=document.getElementById("cs-projects"),nameEl=document.getElementById("cs-projname");
+ if(!sel)return;
+ var sig=state.projects.map(function(pr){return pr.id+":"+pr.name;}).join("|")+"#"+state.activeId;
+ if(sig!==projSig){projSig=sig;
+  sel.innerHTML=state.projects.map(function(pr){
+   return '<option value="'+pr.id+'"'+(pr.id===state.activeId?" selected":"")+">"+esc(pr.name)+"</option>";}).join("");}
+ if(nameEl&&document.activeElement!==nameEl)nameEl.value=activeProject().name;}
+function renderInspector(){
+ if(multiMode){
+  function probeTxt(pr,cor){if(!pr)return '<span style="color:'+cor+'">●</span> toque num conector';
+   var pc=findComp(pr.comp);if(!pc)return "—";
+   return '<span style="color:'+cor+'">●</span> <b>'+esc(compName(pc))+" ("+esc(pinLabel(pc,pr.pin))+")</b> "
+    +pinVoltage(pc,pr.pin).toFixed(2)+"V";}
+  var mh='<div class="connbox"><b>Multímetro</b><span>'+probeTxt(probeA,"#d92d20")+'</span>'
+   +'<span>'+probeTxt(probeB,"#1c2430")+'</span>';
+  if(probeA&&probeB){var ca=findComp(probeA.comp),cb=findComp(probeB.comp);
+   if(ca&&cb){var dv=pinVoltage(ca,probeA.pin)-pinVoltage(cb,probeB.pin);
+    mh+='<span style="font-size:15px"><b>'+dv.toFixed(2)+'V</b> entre as pontas</span>';}}
+  mh+='<span>Toque em dois conectores pra medir. Toque de novo pra recomeçar.</span></div>';
+  insp.innerHTML=mh;return;}
+ if(selectedPin){
+  var sc=findComp(selectedPin.comp);
+  if(sc){
+   var conns=state.wires.filter(function(w){
+    return (w.a.comp===selectedPin.comp&&w.a.pin===selectedPin.pin)
+        || (w.b.comp===selectedPin.comp&&w.b.pin===selectedPin.pin);});
+   var h='<div class="connbox"><b>Conector '+esc(pinLabel(sc,selectedPin.pin))+" · "+esc(compName(sc))+"</b>"
+     +'<span style="color:var(--hatch-widget-muted,#5b6675)">'+pinVoltage(sc,selectedPin.pin).toFixed(1)+"V</span>";
+   if(!conns.length)h+="<span>Nenhuma conexão aqui ainda.</span>";
+   conns.forEach(function(w){
+    var other=(w.a.comp===selectedPin.comp&&w.a.pin===selectedPin.pin)?w.b:w.a;
+    var oc=findComp(other.comp);
+    h+='<span>Ligado a <b>'+esc(oc?compName(oc):"?")+" ("+esc(oc?pinLabel(oc,other.pin):other.pin)+')</b></span>'
+      +'<button type="button" class="del" data-delconn="'+w.id+'">Deletar conexão</button>';});
+   var isPending=pendingPin&&pendingPin.comp===selectedPin.comp&&pendingPin.pin===selectedPin.pin;
+   h+='<button type="button" id="cs-startwire">'+(isPending?"Cancelar ligação":"Ligar fio daqui")+"</button></div>";
+   insp.innerHTML=h;
+   if(insp.querySelectorAll)insp.querySelectorAll("[data-delconn]").forEach(function(btn){
+    btn.onclick=function(){
+     var wid=btn.getAttribute("data-delconn");
+     state.wires=state.wires.filter(function(w){return w.id!==wid;});
+     pendingPin=null;save();render();};});
+   var sw=document.getElementById("cs-startwire");
+   if(sw)sw.onclick=function(){
+    pendingPin=isPending?null:{comp:selectedPin.comp,pin:selectedPin.pin};render();};
+   return;
+  }
+  selectedPin=null;
+ }
+ var c=selected?findComp(selected):null;
+ if(selectedWire){
+  var selW=null;state.wires.forEach(function(w){if(w.id===selectedWire)selW=w;});
+  insp.innerHTML='<div class="connbox"><b>Fio selecionado</b>'
+   +'<span>Arraste qualquer ponto do fio pra mudar a direção dele. Se tiver fio sobreposto, toque de novo no mesmo lugar pra pegar o de baixo.</span>'
+   +'<span>Cor:</span>'+["#f04438","#f79009","#32d583","#2e90fa","#98a2b3"].map(function(col){
+     return '<button type="button" data-wirecolor="'+col+'" style="background:'+col+';width:24px;height:24px;border-radius:50%;padding:0" aria-label="Fio '+col+'"></button>';}).join("")
+   +'<button type="button" id="cs-delbend">Apagar última dobra</button>'
+   +'<button type="button" id="cs-wirecenter">Endireitar fio</button>'
+   +'<button type="button" class="del" id="cs-delwire">Apagar fio</button></div>';
+  if(insp.querySelectorAll)insp.querySelectorAll("[data-wirecolor]").forEach(function(btn){
+   btn.onclick=function(){if(selW)selW.color=btn.getAttribute("data-wirecolor");save();render();};});
+  document.getElementById("cs-delbend").onclick=function(){
+   if(selW&&selW.points&&selW.points.length){selW.points.pop();
+    if(!selW.points.length)selW.points=null;}
+   save();render();};
+  document.getElementById("cs-wirecenter").onclick=function(){if(selW){selW.dx=0;selW.dy=0;selW.points=null;}save();render();};
+  document.getElementById("cs-delwire").onclick=function(){
+   state.wires=state.wires.filter(function(w){return w.id!==selectedWire;});
+   selectedWire=null;save();render();};return;}
+ if(!c){insp.innerHTML='<span style="color:#9d9d9d;line-height:1.5"><b style="color:#cccccc">Comece assim:</b><br>1. Toque num item da lista pra colocar na placa.<br>2. Toque num conector e depois em outro pra ligar o fio.<br>3. Toque num componente pra ajustar, girar ou apagar.<br><span style="color:#6a9955">Sem ideia? Abra um dos Exemplos abaixo.</span></span>';return;}
+ var h="<b>"+esc(compName(c))+"</b>";
+ if(c.type==="battery")h+='<label>Voltagem <input type="range" id="cs-val" min="1.5" max="12" step="0.5" value="'+(c.value||9)+'"> <span id="cs-vallabel">'+(c.value||9)+'V</span></label>';
+ if(c.type==="signal")h+='<label>Amplitude <input type="range" id="cs-val" min="1" max="12" step="0.5" value="'+(c.value||5)+'"> <span id="cs-vallabel">'+(c.value||5)+'V</span></label>'
+  +'<label>Frequência <input type="range" id="cs-freq" min="0.1" max="10" step="0.1" value="'+(c.freq||1)+'"> <span id="cs-freqlabel">'+String(c.freq||1).replace(".",",")+'Hz</span></label>'
+  +'<button type="button" id="cs-wave">'+(c.wave==="sine"?"Onda: senoidal":"Onda: quadrada (liga/desliga)")+'</button>';
+ if(c.type==="resistor")h+='<label>Resistência <input type="range" id="cs-val" min="10" max="10000" step="10" value="'+(c.value||220)+'"> <span id="cs-vallabel">'+fmtOhm(c.value||220)+"</span></label>";
+ if(c.type==="capacitor")h+='<label>Capacitância <input type="range" id="cs-val" min="1" max="1000" step="1" value="'+(c.value||100)+'"> <span id="cs-vallabel">'+(c.value||100)+"µF</span></label>";
+ if(c.type==="inductor")h+='<label>Indutância <input type="range" id="cs-val" min="1" max="500" step="1" value="'+(c.value||50)+'"> <span id="cs-vallabel">'+(c.value||50)+'mH</span></label>';
+ if(c.type==="potentiometer")h+='<label>Giro <input type="range" id="cs-pos" min="0" max="100" value="'+Math.round((c.pos==null?.5:c.pos)*100)+'"> <span id="cs-vallabel">'+Math.round((c.pos==null?.5:c.pos)*100)+"%</span></label>";
+ if(c.type==="battery"||c.type==="signal"||c.type==="resistor"||c.type==="capacitor"||c.type==="inductor")
+  h+='<label>Valor exato <input type="number" id="cs-valnum" value="'+(c.value||0)+'" style="width:90px"></label>';
+ if(c.type==="note")h+='<label>Texto da nota <input type="text" id="cs-label" value="'+esc(c.label||"")+'" placeholder="ex.: entrada 5V"></label>';
+ if(c.type==="pin")h+='<label>Nome da perna <input type="text" id="cs-label" value="'+esc(c.label||"")+'" placeholder="ex.: IN"></label>';
+ if(c.type==="led")h+='<span>Cor:</span>'+["#f04438","#32d583","#2e90fa","#fdb022","#ffffff"].map(function(col){
+   return '<button type="button" data-ledcolor="'+col+'" style="background:'+col+';width:26px;height:26px;border-radius:50%;padding:0" aria-label="LED '+col+'"></button>';}).join("");
+ if(c.type==="switch")h+='<button type="button" id="cs-toggle">'+(c.on?"Desligar":"Ligar")+"</button>";
+ if(c.type==="fuse"&&(blown[c.id]||c.blown))h+='<button type="button" id="cs-fixfuse">Trocar fusível</button>';
+ if(c.broken)h+='<span style="color:#b42318"><b>Queimado:</b> '+esc(c.brokenWhy||"defeito")+'</span>'
+  +'<button type="button" id="cs-replace">Trocar por peça nova</button>';
+ h+='<button type="button" id="cs-rot">Girar</button><button type="button" id="cs-dup">Duplicar</button><button type="button" id="cs-del">Apagar</button>';
+ if(c.type==="chip"){var cd=chipDef(c);
+  if(cd)h+='<label>Nome do chip <input type="text" id="cs-chiprename" value="'+esc(cd.name)+'"></label>'
+   +'<button type="button" id="cs-openchip">Abrir e corrigir por dentro</button>'
+   +'<button type="button" class="del" id="cs-delchip">Apagar chip da biblioteca</button>';}
+ var volts=pinsOf(c).map(function(p){return (p.label||p.id)+": "+pinVoltage(c,p.id).toFixed(1)+"V";}).join(" · ");
+ if(volts)h+='<span style="color:var(--hatch-widget-muted,#5b6675)">'+esc(volts)+"</span>";
+ var cI=lastSim?Math.abs(lastSim.currents[c.id]||0):0;
+ var pvList=pinsOf(c).map(function(p){return pinVoltage(c,p.id);});
+ var pDiff=pvList.length?Math.max.apply(null,pvList)-Math.min.apply(null,pvList):0;
+ if(c.type!=="pin"&&c.type!=="ground")
+  h+='<span><b id="cs-measure">'+fmtI(cI)+' · '+(pDiff*cI>=1?(pDiff*cI).toFixed(2)+"W":(pDiff*cI*1000).toFixed(0)+"mW")+'</b></span>';
+ insp.innerHTML=h;
+ function setValLabel(t){var el=document.getElementById("cs-vallabel");if(el)el.textContent=t;}
+ var val=document.getElementById("cs-val");
+ if(val)val.oninput=function(){c.value=parseFloat(val.value);
+  setValLabel((c.type==="battery"||c.type==="signal")?c.value+"V":c.type==="resistor"?fmtOhm(c.value):c.type==="inductor"?c.value+"mH":c.value+"µF");
+  scheduleRender();debounceSave();};
+ if(val)val.onchange=function(){save();render();};
+ var pos=document.getElementById("cs-pos");
+ if(pos)pos.oninput=function(){c.pos=parseInt(pos.value,10)/100;
+  setValLabel(pos.value+"%");scheduleRender();debounceSave();};
+ if(pos)pos.onchange=function(){save();render();};
+ var vn=document.getElementById("cs-valnum");
+ if(vn)vn.onchange=function(){var v=parseFloat(vn.value);if(isNaN(v))return;
+  var lim={battery:[0.5,24],signal:[0.1,24],resistor:[1,1000000],capacitor:[0.1,100000],inductor:[0.1,10000]}[c.type]||[0,1e9];
+  c.value=Math.max(lim[0],Math.min(lim[1],v));save();render();};
+ var fr=document.getElementById("cs-freq");
+ if(fr)fr.oninput=function(){c.freq=parseFloat(fr.value);
+  var fl=document.getElementById("cs-freqlabel");
+  if(fl)fl.textContent=String(c.freq).replace(".",",")+"Hz";
+  scheduleRender();debounceSave();};
+ var wv=document.getElementById("cs-wave");
+ if(wv)wv.onclick=function(){c.wave=c.wave==="sine"?"square":"sine";save();render();};
+ var lab=document.getElementById("cs-label");
+ if(lab)lab.oninput=function(){c.label=lab.value;scheduleRender();debounceSave();};
+ if(insp.querySelectorAll)insp.querySelectorAll("[data-ledcolor]").forEach(function(btn){
+  btn.onclick=function(){c.color=btn.getAttribute("data-ledcolor");save();render();};});
+ var tg=document.getElementById("cs-toggle");
+ if(tg)tg.onclick=function(){c.on=!c.on;save();render();};
+ var rp=document.getElementById("cs-replace");
+ if(rp)rp.onclick=function(){delete c.broken;delete c.brokenWhy;delete heat[c.id];
+  save();render();
+  statusEl.textContent=compName(c)+" trocado por um novo. Cuida dele dessa vez!";
+  statusEl.className="status";};
+ var ff=document.getElementById("cs-fixfuse");
+ if(ff)ff.onclick=function(){delete blown[c.id];delete c.blown;save();render();};
+ document.getElementById("cs-rot").onclick=function(){c.rot=((c.rot||0)+90)%360;save();render();};
+ document.getElementById("cs-dup").onclick=function(){
+  var ids=multiSel.length?multiSel.slice():[c.id],last=null;
+  ids.forEach(function(id){var oc=findComp(id);if(oc)last=duplicateComp(oc);});
+  if(last)selected=last.id;multiSel=[];selectedPin=null;save();render();};
+ if(c.type==="chip"){var cd2=chipDef(c);
+  var rn=document.getElementById("cs-chiprename");
+  if(rn&&cd2)rn.onchange=function(){cd2.name=rn.value.trim()||cd2.name;save();render();};
+  var oc=document.getElementById("cs-openchip");
+  if(oc&&cd2)oc.onclick=function(){openChipEdit(cd2);};
+  var dc=document.getElementById("cs-delchip");
+  if(dc&&cd2)dc.onclick=function(){deleteChipDef(cd2);};}
+ document.getElementById("cs-del").onclick=function(){
+  state.components=state.components.filter(function(x){return x.id!==c.id;});
+  state.wires=state.wires.filter(function(w){return w.a.comp!==c.id&&w.b.comp!==c.id;});
+  selected=null;save();render();};
+}
+
+/* ---------- gerenciar chips / duplicar / exportar ---------- */
+function duplicateComp(c){
+ var copy=JSON.parse(JSON.stringify(c));
+ delete copy.broken;delete copy.brokenWhy;delete copy.blown;
+ copy.id="c"+(++state.counter);
+ var BR4=boardRect();copy.x=Math.min(BR4.x+BR4.w-50,c.x+38);copy.y=Math.min(BR4.y+BR4.h-50,c.y+38);
+ state.components.push(copy);return copy;}
+function openChipEdit(def){
+ editingReturn={components:JSON.parse(JSON.stringify(state.components)),
+  wires:JSON.parse(JSON.stringify(state.wires))};
+ editingChip=def.id;
+ state.components=JSON.parse(JSON.stringify(def.components));
+ state.wires=JSON.parse(JSON.stringify(def.wires));
+ selected=null;selectedWire=null;selectedPin=null;pendingPin=null;
+ render();
+ statusEl.textContent="Editando por dentro do chip "+def.name+": corrija o circuito e aperte Salvar chip e voltar.";
+ statusEl.className="status";}
+function closeChipEdit(saveIt){
+ var def=null;state.chips.forEach(function(d){if(d.id===editingChip)def=d;});
+ if(saveIt&&def){
+  var pinComps=state.components.filter(function(c){return c.type==="pin";});
+  if(!pinComps.length){statusEl.textContent="O chip precisa de pelo menos um Pino externo pra salvar.";
+   statusEl.className="status warn";return;}
+  def.pins=pinComps.map(function(c,i){return c.label||("P"+(i+1));});
+  def.pinCompIds=pinComps.map(function(c){return c.id;});
+  def.components=JSON.parse(JSON.stringify(state.components));
+  def.wires=JSON.parse(JSON.stringify(state.wires));}
+ if(editingReturn){state.components=editingReturn.components;state.wires=editingReturn.wires;}
+ /* fios pra pernas que não existem mais saem */
+ state.wires=state.wires.filter(function(w){
+  function ok(e){var c=findComp(e.comp);if(!c)return false;
+   return pinsOf(c).some(function(p){return p.id===e.pin;});}
+  return ok(w.a)&&ok(w.b);});
+ editingChip=null;editingReturn=null;
+ selected=null;selectedWire=null;selectedPin=null;pendingPin=null;
+ save();render();
+ statusEl.textContent=saveIt?"Chip atualizado por dentro. Todas as cópias dele já usam a correção.":"Edição cancelada, chip como estava.";
+ statusEl.className="status";}
+function deleteChipDef(def){
+ state.chips=state.chips.filter(function(d){return d.id!==def.id;});
+ var gone={};state.components.forEach(function(c){
+  if(c.type==="chip"&&c.chipId===def.id)gone[c.id]=true;});
+ state.components=state.components.filter(function(c){return !gone[c.id];});
+ state.wires=state.wires.filter(function(w){return !gone[w.a.comp]&&!gone[w.b.comp];});
+ selected=null;selectedPin=null;save();render();}
+
+function drawScope(){
+ var box=document.getElementById("cs-scopebox");if(!box)return;
+ box.style.display=scopeOn?"":"none";if(!scopeOn)return;
+ var name="toque num conector pra escolher o ponto";
+ if(scopeProbe){var pc=findComp(scopeProbe.comp);
+  if(pc)name=compName(pc)+" ("+pinLabel(pc,scopeProbe.pin)+")";}
+ var data=scopeData,W=800,H=170,pad=14;
+ var mn=Math.min.apply(null,data.concat([0])),mx=Math.max.apply(null,data.concat([1]));
+ if(mx-mn<1){mx+=0.5;mn-=0.5;}
+ var pts=data.map(function(v,i){
+  var x=pad+i*(W-2*pad)/Math.max(1,119);
+  var y=H-pad-(v-mn)*(H-2*pad)/(mx-mn);
+  return x.toFixed(1)+","+y.toFixed(1);}).join(" ");
+ var zeroY=H-pad-(0-mn)*(H-2*pad)/(mx-mn);
+ box.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" style="display:block;width:100%;height:auto;background:#0b1f14;border:1px solid #14532d;border-radius:12px;margin-top:6px">'
+  +'<line x1="0" y1="'+zeroY+'" x2="'+W+'" y2="'+zeroY+'" stroke="#14532d" stroke-width="1.4"/>'
+  +(data.length>1?'<polyline points="'+pts+'" fill="none" stroke="#32d583" stroke-width="2.6"/>':"")
+  +'<text x="12" y="22" font-size="15" fill="#a6f4c5" font-weight="700">Osciloscópio · '+esc(name)+'</text>'
+  +'<text x="'+(W-12)+'" y="22" font-size="13" fill="#a6f4c5" text-anchor="end">máx '+mx.toFixed(1)+'V · mín '+mn.toFixed(1)+'V</text></svg>';}
+
+/* ---------- interação ---------- */
+function rawPt(ev){var r=board.getBoundingClientRect();
+ return{x:(ev.clientX-r.left)*800/r.width,y:(ev.clientY-r.top)*500/r.height};}
+function svgPt(ev){var p=rawPt(ev),v=view();
+ return{x:(p.x-v.tx)/v.k,y:(p.y-v.ty)/v.k};}
+pal.addEventListener("click",function(ev){
+ var t=ev.target.closest("[data-add]"),ch=ev.target.closest("[data-addchip]");
+ var n=state.components.length,BR5=boardRect();
+ var x=Math.max(BR5.x+70,Math.min(BR5.x+BR5.w-70,170+(n%4)*150)),
+     y=Math.max(BR5.y+60,Math.min(BR5.y+BR5.h-60,110+Math.floor(n/4)%3*130));
+ if(t){var type=t.getAttribute("data-add");var c={id:"c"+(++state.counter),type:type,x:x,y:y,rot:0};
+  if(DEFS[type].value!==undefined)c.value=DEFS[type].value;
+  if(DEFS[type].on!==undefined)c.on=DEFS[type].on;
+  if(type==="potentiometer")c.pos=.5;
+  if(type==="signal"){c.freq=1;c.wave="square";}
+  if(type==="note")c.label="Nota";
+  if(type==="pin"){var q=state.components.filter(function(z){return z.type==="pin";}).length;c.label="P"+(q+1);}
+  state.components.push(c);selected=c.id;selectedWire=null;save();render();}
+ if(ch){var cc={id:"c"+(++state.counter),type:"chip",chipId:ch.getAttribute("data-addchip"),x:x,y:y,rot:0};
+  state.components.push(cc);selected=cc.id;selectedWire=null;save();render();}});
+board.addEventListener("pointerdown",function(ev){
+ var pid0=ev.pointerId||"mouse";
+ activePointers[pid0]={x:ev.clientX,y:ev.clientY};
+ pointerOrder=pointerOrder.filter(function(x){return x!==pid0;});pointerOrder.push(pid0);
+ if(pointerOrder.length>=2){
+  var pids=pointerOrder.slice(-2);
+  var a=activePointers[pids[0]],b=activePointers[pids[1]],r0=board.getBoundingClientRect();
+  pinch={dist:Math.hypot(a.x-b.x,a.y-b.y)||1,
+   cx:((a.x+b.x)/2-r0.left)*800/r0.width,cy:((a.y+b.y)/2-r0.top)*500/r0.height,
+   k:view().k,tx:view().tx,ty:view().ty};
+  drag=null;wireDrag=null;panDrag=null;return;}
+ if(moveOnly){ev.preventDefault();
+  var mp=rawPt(ev);panDrag={startX:mp.x,startY:mp.y,origTx:view().tx,origTy:view().ty};
+  return;}
+ var pinEl=ev.target.closest("[data-pincomp]");
+ if(pinEl){ev.preventDefault();var comp=pinEl.getAttribute("data-pincomp"),pin=pinEl.getAttribute("data-pin");
+  if(multiMode){
+   if(!probeA||(probeA&&probeB)){probeA={comp:comp,pin:pin};probeB=null;}
+   else probeB={comp:comp,pin:pin};
+   render();return;}
+  if(!pendingPin){pendingPin={comp:comp,pin:pin};}
+  else if(pendingPin.comp===comp&&pendingPin.pin===pin){pendingPin=null;}
+  else{var exists=state.wires.some(function(w){
+    return (w.a.comp===pendingPin.comp&&w.a.pin===pendingPin.pin&&w.b.comp===comp&&w.b.pin===pin)
+        || (w.b.comp===pendingPin.comp&&w.b.pin===pendingPin.pin&&w.a.comp===comp&&w.a.pin===pin);});
+   if(!exists)state.wires.push({id:"w"+(++state.counter),a:pendingPin,b:{comp:comp,pin:pin}});
+   pendingPin=null;save();}
+  selected=comp;selectedWire=null;selectedPin={comp:comp,pin:pin};
+  if(scopeOn)scopeProbe={comp:comp,pin:pin};
+  render();return;}
+ var wireEl=ev.target.closest("[data-wire]");
+ if(wireEl){var wp=svgPt(ev);
+  var cands=wiresAt(wp);
+  if(!cands.length)cands=[{id:wireEl.getAttribute("data-wire"),dist:0}];
+  var now=Date.now(),idx=0;
+  var sameSpot=lastWireTap&&Math.abs(wp.x-lastWireTap.x)<20&&Math.abs(wp.y-lastWireTap.y)<20
+   &&now-lastWireTap.time<3000&&cands.length>1
+   &&cands.map(function(c){return c.id;}).join()===lastWireTap.ids;
+  if(sameSpot)idx=(lastWireTap.index+1)%cands.length;
+  else{var topId=wireEl.getAttribute("data-wire");
+   cands.forEach(function(c,i){if(c.id===topId)idx=i;});}
+  lastWireTap={x:wp.x,y:wp.y,time:now,index:idx,
+   ids:cands.map(function(c){return c.id;}).join()};
+  selectedWire=cands[idx].id;selected=null;pendingPin=null;selectedPin=null;
+  var ww=null;state.wires.forEach(function(w){if(w.id===selectedWire)ww=w;});
+  if(ww){var route=wireRoute(ww);
+   if(!ww.points||!ww.points.length)
+    ww.points=route.elbows.map(function(pt){return{x:pt.x,y:pt.y};});
+   var pIdx=-1,bestP=20;
+   ww.points.forEach(function(pt,i){
+    var dd=Math.sqrt((pt.x-wp.x)*(pt.x-wp.x)+(pt.y-wp.y)*(pt.y-wp.y));
+    if(dd<bestP){bestP=dd;pIdx=i;}});
+   if(pIdx>=0&&lastBendTap&&lastBendTap.wire===ww.id&&lastBendTap.index===pIdx
+      &&Date.now()-lastBendTap.time<500){
+    ww.points.splice(pIdx,1);if(!ww.points.length)ww.points=null;
+    lastBendTap=null;save();render();return;}
+   if(pIdx>=0)lastBendTap={wire:ww.id,index:pIdx,time:Date.now()};
+   if(pIdx<0){
+    var pts=wireRoute(ww).pts,bestSeg=1,bestD=1e9;
+    for(var si=1;si<pts.length-2;si++){
+     var dd2=distSeg(wp,pts[si],pts[si+1]);
+     if(dd2<bestD){bestD=dd2;bestSeg=si;}}
+    pIdx=bestSeg-1;
+    ww.points.splice(pIdx,0,{x:wp.x,y:wp.y});}
+   wireDrag={id:selectedWire,pointIndex:pIdx};}
+  render();return;}
+ var compEl=ev.target.closest("[data-comp]");
+ if(compEl){var c=findComp(compEl.getAttribute("data-comp"));if(!c)return;
+  if(ev.shiftKey){
+   if(!multiSel.length&&selected&&selected!==c.id)multiSel.push(selected);
+   var mi=multiSel.indexOf(c.id);
+   if(mi>=0)multiSel.splice(mi,1);else multiSel.push(c.id);
+   selected=c.id;selectedWire=null;selectedPin=null;render();return;}
+  if(multiSel.indexOf(c.id)<0)multiSel=[];
+  selected=c.id;selectedWire=null;selectedPin=null;var p=svgPt(ev);
+  drag={id:c.id,dx:c.x-p.x,dy:c.y-p.y,moved:0,startX:p.x,startY:p.y,
+   group:multiSel.map(function(id){return{id:id};})};
+  if(c.type==="button"){c.on=true;}
+  render();return;}
+ selected=null;selectedWire=null;pendingPin=null;selectedPin=null;
+ var pp=rawPt(ev);panDrag={startX:pp.x,startY:pp.y,origTx:view().tx,origTy:view().ty};
+ render();});
+window.addEventListener("pointermove",function(ev){
+ if(activePointers[ev.pointerId||"mouse"]!==undefined)
+  activePointers[ev.pointerId||"mouse"]={x:ev.clientX,y:ev.clientY};
+ if(pinch){
+  var pids=pointerOrder.slice(-2);
+  if(pids.length>=2&&activePointers[pids[0]]&&activePointers[pids[1]]){
+   var a=activePointers[pids[0]],b=activePointers[pids[1]];
+   var dist=Math.hypot(a.x-b.x,a.y-b.y)||1;
+   var k=Math.max(.4,Math.min(3,pinch.k*dist/pinch.dist)),v=view();
+   v.tx=pinch.cx-(pinch.cx-pinch.tx)*(k/pinch.k);
+   v.ty=pinch.cy-(pinch.cy-pinch.ty)*(k/pinch.k);v.k=k;clampView(v);render();}
+  return;}
+ if(panDrag){var rp=rawPt(ev),v=view();
+  v.tx=panDrag.origTx+(rp.x-panDrag.startX);
+  v.ty=panDrag.origTy+(rp.y-panDrag.startY);
+  clampView(v);render();return;}
+ if(wireDrag){var wp2=svgPt(ev);
+  state.wires.forEach(function(w){if(w.id===wireDrag.id&&w.points&&w.points[wireDrag.pointIndex]){
+   var BR3=boardRect();var bx=Math.max(BR3.x+8,Math.min(BR3.x+BR3.w-8,wp2.x)),by=Math.max(BR3.y+8,Math.min(BR3.y+BR3.h-8,wp2.y));
+   if(snapOn){bx=Math.round(bx/25)*25;by=Math.round(by/25)*25;}
+   w.points[wireDrag.pointIndex]={x:bx,y:by};}});
+  render();return;}
+ if(!drag)return;var c=findComp(drag.id);if(!c)return;var p=svgPt(ev);
+ drag.moved=Math.max(drag.moved,Math.abs(p.x-drag.startX)+Math.abs(p.y-drag.startY));
+  var BR2=boardRect();var nx=Math.max(BR2.x+50,Math.min(BR2.x+BR2.w-50,p.x+drag.dx)),ny=Math.max(BR2.y+50,Math.min(BR2.y+BR2.h-50,p.y+drag.dy));
+  if(snapOn){nx=Math.round(nx/25)*25;ny=Math.round(ny/25)*25;}
+  var ddx=nx-c.x,ddy=ny-c.y;c.x=nx;c.y=ny;
+  if(drag.group)drag.group.forEach(function(g){var gc=findComp(g.id);
+   if(gc&&gc.id!==c.id){gc.x=Math.max(BR2.x+50,Math.min(BR2.x+BR2.w-50,gc.x+ddx));
+    gc.y=Math.max(BR2.y+50,Math.min(BR2.y+BR2.h-50,gc.y+ddy));}});
+  render();});
+function endPointer(ev){
+ var pid1=(ev&&ev.pointerId)||"mouse";
+ delete activePointers[pid1];
+ pointerOrder=pointerOrder.filter(function(x){return x!==pid1;});
+ if(pinch&&pointerOrder.length<2){pinch=null;save();render();return true;}
+ return false;}
+window.addEventListener("pointercancel",function(ev){endPointer(ev);});
+window.addEventListener("pointerup",function(ev){
+ if(endPointer(ev))return;
+ if(panDrag){panDrag=null;save();render();return;}
+ if(wireDrag){wireDrag=null;save();render();return;}
+ if(!drag)return;var c=findComp(drag.id);
+ if(c&&c.type==="button")c.on=false;
+ if(c&&c.type==="switch"&&drag.moved<5)c.on=!c.on;
+ drag=null;save();render();});
+board.addEventListener("wheel",function(ev){
+ ev.preventDefault();
+ var p=rawPt(ev),v=view(),k0=v.k;
+ var k=Math.max(.4,Math.min(3,k0*Math.exp(-ev.deltaY*.0012)));
+ if(k===k0)return;
+ v.tx=p.x-(p.x-v.tx)*(k/k0);v.ty=p.y-(p.y-v.ty)*(k/k0);v.k=k;clampView(v);
+ render();debounceSave();},{passive:false});
+document.addEventListener("keydown",function(ev){
+ var tag=ev.target&&ev.target.tagName;
+ if(tag==="INPUT"||tag==="SELECT"||tag==="TEXTAREA")return;
+ if((ev.ctrlKey||ev.metaKey)&&ev.key.toLowerCase()==="z"){ev.preventDefault();
+  if(ev.shiftKey)doRedo();else doUndo();return;}
+ if((ev.ctrlKey||ev.metaKey)&&ev.key.toLowerCase()==="y"){ev.preventDefault();doRedo();return;}
+ if((ev.ctrlKey||ev.metaKey)&&ev.key.toLowerCase()==="d"){ev.preventDefault();
+  var ids=multiSel.length?multiSel.slice():(selected?[selected]:[]);
+  var last=null;ids.forEach(function(id){var oc=findComp(id);
+   if(oc)last=duplicateComp(oc);});
+  if(last){selected=last.id;multiSel=[];save();render();}return;}
+ if(ev.key==="Escape"){var pk2=document.getElementById("cs-sizepicker");
+  if(pk2&&pk2.style&&pk2.style.display!=="none"){pk2.style.display="none";return;}
+  var dm2=document.getElementById("cs-delmodal");
+  if(dm2&&dm2.style&&dm2.style.display!=="none"){dm2.style.display="none";return;}
+  selected=null;selectedWire=null;selectedPin=null;pendingPin=null;multiSel=[];render();return;}
+ if(ev.key.toLowerCase()==="r"&&selected){var rc=findComp(selected);
+  if(rc){rc.rot=((rc.rot||0)+90)%360;save();render();}return;}
+ if(ev.key!=="Delete"&&ev.key!=="Backspace")return;
+ if(multiSel.length){
+  var goneM={};multiSel.forEach(function(id){goneM[id]=true;});
+  state.components=state.components.filter(function(x){return !goneM[x.id];});
+  state.wires=state.wires.filter(function(w){return !goneM[w.a.comp]&&!goneM[w.b.comp];});
+  multiSel=[];selected=null;selectedPin=null;save();render();return;}
+ if(selectedWire){state.wires=state.wires.filter(function(w){return w.id!==selectedWire;});
+  selectedWire=null;save();render();}
+ else if(selected){
+  state.components=state.components.filter(function(x){return x.id!==selected;});
+  state.wires=state.wires.filter(function(w){return w.a.comp!==selected&&w.b.comp!==selected;});
+  selected=null;selectedPin=null;save();render();}});
+document.getElementById("cs-undo").onclick=function(){doUndo();};
+document.getElementById("cs-redo").onclick=function(){doRedo();};
+document.getElementById("cs-newproj").onclick=function(){
+ var pk=document.getElementById("cs-sizepicker");
+ if(pk&&pk.style)pk.style.display="flex";};
+document.getElementById("cs-sizecancel").onclick=function(){
+ var pk=document.getElementById("cs-sizepicker");
+ if(pk&&pk.style)pk.style.display="none";};
+(function(){var pk=document.getElementById("cs-sizepicker");
+ if(pk)pk.onclick=function(ev){if(ev.target===pk&&pk.style)pk.style.display="none";};
+ if(pk&&pk.querySelectorAll)pk.querySelectorAll("[data-boardsize]").forEach(function(btn){
+  btn.onclick=function(){
+   if(pk.style)pk.style.display="none";
+   newProject(btn.getAttribute("data-boardsize"));};});})();
+document.getElementById("cs-delproj").onclick=function(){
+ ensureProjects();
+ if(state.projects.length<=1){statusEl.textContent="Esse é o único projeto — crie outro antes de apagar este.";
+  statusEl.className="status warn";return;}
+ document.getElementById("cs-deltext").textContent=
+  "O projeto \u201C"+activeProject().name+"\u201D vai ser apagado. Dá pra desfazer com Ctrl+Z.";
+ document.getElementById("cs-delmodal").style.display="flex";};
+document.getElementById("cs-delcancel").onclick=function(){
+ document.getElementById("cs-delmodal").style.display="none";};
+(function(){var dm=document.getElementById("cs-delmodal");
+ if(dm)dm.onclick=function(ev){if(ev.target===dm&&dm.style)dm.style.display="none";};})();
+document.getElementById("cs-delconfirm").onclick=function(){
+ document.getElementById("cs-delmodal").style.display="none";
+ ensureProjects();
+ if(state.projects.length<=1)return;
+ var goneId=state.activeId;
+ state.projects=state.projects.filter(function(pr){return pr.id!==goneId;});
+ state.activeId=state.projects[0].id;
+ var d=JSON.parse(JSON.stringify(state.projects[0].data||{}));
+ state.components=d.components||[];state.wires=d.wires||[];
+ state.view=d.view||{k:1,tx:0,ty:0};
+ state.boardSize=BOARD_SIZES[d.boardSize]?d.boardSize:"media";
+ selected=null;selectedWire=null;selectedPin=null;pendingPin=null;
+ projSig="";save();render();};
+document.getElementById("cs-export").onclick=function(){
+ syncProject();
+ var payload=JSON.stringify({app:"placa-de-circuitos",version:1,state:state},null,1);
+ try{
+  var blob=new Blob([payload],{type:"application/json"});
+  var a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download=(activeProject().name||"projeto").replace(/[^\w-]+/g,"-")+"-circuitos.json";
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(function(){URL.revokeObjectURL(a.href);},2000);
+  statusEl.textContent="Exportado: projetos e chips num arquivo só. Guarde ele como backup.";
+ }catch(e){statusEl.textContent="Não consegui exportar neste navegador.";}
+ statusEl.className="status";};
+document.getElementById("cs-import").onclick=function(){
+ document.getElementById("cs-importfile").click();};
+document.getElementById("cs-importfile").onchange=function(ev){
+ var f=ev.target.files&&ev.target.files[0];if(!f)return;
+ var done=function(text){try{
+   var data=JSON.parse(text);
+   var st=data&&data.state?data.state:data;
+   if(!st||!Array.isArray(st.components)||!Array.isArray(st.chips))throw new Error("formato");
+   cancelChipEditState();state=st;ensureProjects();
+   selected=null;selectedWire=null;selectedPin=null;pendingPin=null;projSig="";
+   save();render();
+   statusEl.textContent="Importado com sucesso: projetos e chips restaurados do arquivo.";
+   statusEl.className="status";
+  }catch(e){statusEl.textContent="Esse arquivo não é um backup válido do simulador.";
+   statusEl.className="status warn";}};
+ if(f.text)f.text().then(done).catch(function(){done("");});
+ else{var reader=new FileReader();
+  reader.onload=function(){done(reader.result);};
+  reader.readAsText(f);}
+ ev.target.value="";};
+document.getElementById("cs-projects").onchange=function(ev){loadProject(ev.target.value);};
+document.getElementById("cs-projname").oninput=function(ev){
+ activeProject().name=ev.target.value||"Sem nome";projSig="";debounceSave();renderProjects();};
+document.addEventListener("visibilitychange",function(){if(document.hidden)save();});
+window.addEventListener("beforeunload",function(){save();});
+document.getElementById("cs-moveonly").onclick=function(){
+ moveOnly=!moveOnly;pendingPin=null;saveSettings();render();
+ if(moveOnly){statusEl.textContent="Só mover ligado: arraste em qualquer lugar da placa pra mover a vista. Desligue pra editar.";
+  statusEl.className="status";}};
+document.getElementById("cs-zoomin").onclick=function(){setZoom(view().k*1.25);};
+document.getElementById("cs-zoomout").onclick=function(){setZoom(view().k/1.25);};
+document.getElementById("cs-zoomreset").onclick=function(){
+ state.view={k:1,tx:0,ty:0};save();render();};
+document.getElementById("cs-mode").onclick=function(){
+ state.realistic=!realistic();save();render();};
+document.getElementById("cs-savechipedit").onclick=function(){closeChipEdit(true);};
+document.getElementById("cs-canceledit").onclick=function(){closeChipEdit(false);};
+document.getElementById("cs-savechipedit2").onclick=function(){closeChipEdit(true);};
+document.getElementById("cs-canceledit2").onclick=function(){closeChipEdit(false);};
+document.getElementById("cs-multi").onclick=function(){
+ multiMode=!multiMode;probeA=null;probeB=null;pendingPin=null;
+ saveSettings();render();};
+document.getElementById("cs-scope").onclick=function(){
+ scopeOn=!scopeOn;
+ if(scopeOn&&!scopeProbe)scopeProbe=probeA||selectedPin;
+ saveSettings();drawScope();render();};
+document.getElementById("cs-snap").onclick=function(){
+ snapOn=!snapOn;saveSettings();render();};
+document.getElementById("cs-sound").onclick=function(){
+ soundOn=!soundOn;saveSettings();render();
+ if(soundOn)ensureAudio();
+ if(!soundOn&&audioGain)audioGain.gain.value=0;};
+function exC(id,type,x,y,extra){var c={id:id,type:type,x:x,y:y,rot:0};
+ if(extra)for(var k in extra)c[k]=extra[k];return c;}
+function exW(id,a,pa,b,pb){return{id:id,a:{comp:a,pin:pa},b:{comp:b,pin:pb}};}
+function exNote(id,x,y,text){return exC(id,"note",x,y,{label:text});}
+var EXAMPLES={
+led:function(){return{components:[
+ exC("c1","battery",140,330,{value:9}),exC("c2","switch",300,150,{on:true}),
+ exC("c3","resistor",480,150,{value:220}),exC("c4","led",650,150),
+ exNote("c5",400,60,"1) A bateria empurra a corrente pelo fio."),
+ exNote("c6",650,255,"O resistor de 220Ω limita a corrente: sem ele o LED queima!"),
+ exNote("c7",180,450,"Desligue o interruptor e o LED apaga: o caminho abriu.")],
+ wires:[exW("w1","c1","+","c2","a"),exW("w2","c2","b","c3","a"),
+  exW("w3","c3","b","c4","a"),exW("w4","c4","k","c1","-")]};},
+divisor:function(){return{components:[
+ exC("c1","battery",140,300,{value:9}),
+ exC("c2","resistor",380,170,{value:1000}),exC("c3","resistor",620,170,{value:1000}),
+ exC("c4","ground",500,330),
+ exNote("c5",400,60,"Dois resistores iguais em série dividem a tensão ao meio."),
+ exNote("c6",500,255,"No meio dos dois: 4,5V. Confira com o Multímetro!"),
+ exNote("c7",190,450,"É assim que sensores e entradas de chip leem sinais.")],
+ wires:[exW("w1","c1","+","c2","a"),exW("w2","c2","b","c3","a"),
+  exW("w3","c3","b","c1","-"),exW("w4","c2","b","c4","g")]};},
+dimmer:function(){return{components:[
+ exC("c1","battery",140,320,{value:9}),
+ exC("c2","potentiometer",360,190,{value:10000,pos:.5}),
+ exC("c3","resistor",540,190,{value:220}),exC("c4","led",680,190),
+ exNote("c5",400,60,"O potenciômetro é um divisor de tensão que você gira."),
+ exNote("c6",420,320,"Clique nele e arraste o giro: o brilho do LED muda."),
+ exNote("c7",640,330,"O resistor de 220Ω protege o LED no giro máximo.")],
+ wires:[exW("w1","c1","+","c2","a"),exW("w2","c2","b","c1","-"),
+  exW("w3","c2","w","c3","a"),exW("w4","c3","b","c4","a"),exW("w5","c4","k","c1","-")]};},
+paralelo:function(){return{components:[
+ exC("c1","battery",140,300,{value:9}),exC("c2","button",330,300,{on:false,label:"Aperte"}),
+ exC("c3","lamp",560,180),exC("c4","buzzer",560,330),
+ exNote("c5",400,60,"Em paralelo, cada peça recebe os 9V inteiros."),
+ exNote("c6",560,450,"Aperte o botão: lâmpada e buzina ligam juntas."),
+ exNote("c7",190,450,"Se uma queimar, a outra continua funcionando.")],
+ wires:[exW("w1","c1","+","c2","a"),exW("w2","c2","b","c3","a"),exW("w3","c2","b","c4","a"),
+  exW("w4","c3","b","c1","-"),exW("w5","c4","b","c1","-")]};},
+diodo:function(){return{components:[
+ exC("c1","battery",130,320,{value:9}),exC("c2","diode",320,180),
+ exC("c3","resistor",490,180,{value:220}),exC("c4","led",650,180),
+ exNote("c5",400,60,"O diodo é uma rua de mão única: só passa num sentido."),
+ exNote("c6",400,320,"Gire a bateria (botão Girar) e o LED apaga:"),
+ exNote("c7",400,405,"o diodo bloqueia a corrente ao contrário e protege o circuito.")],
+ wires:[exW("w1","c1","+","c2","a"),exW("w2","c2","k","c3","a"),
+  exW("w3","c3","b","c4","a"),exW("w4","c4","k","c1","-")]};},
+fusivel:function(){return{components:[
+ exC("c1","battery",130,320,{value:9}),exC("c2","fuse",310,170),
+ exC("c3","resistor",500,140,{value:220}),exC("c4","led",660,140),
+ exC("c5","switch",500,330,{on:false}),
+ exNote("c6",400,55,"O fusível se sacrifica pra salvar o resto do circuito."),
+ exNote("c7",500,435,"Ligue o interruptor: ele faz um curto-circuito!"),
+ exNote("c8",200,450,"O fusível queima, a bateria e o LED sobrevivem.")],
+ wires:[exW("w1","c1","+","c2","a"),exW("w2","c2","b","c3","a"),
+  exW("w3","c3","b","c4","a"),exW("w4","c4","k","c1","-"),
+  exW("w5","c2","b","c5","a"),exW("w6","c5","b","c1","-")]};},
+capacitor:function(){return{components:[
+ exC("c1","battery",130,320,{value:9}),exC("c2","switch",300,170,{on:true}),
+ exC("c3","resistor",470,170,{value:220}),
+ exC("c4","capacitor",640,300,{value:470}),
+ exC("c5","resistor",470,300,{value:220}),exC("c6","led",640,170),
+ exNote("c7",400,55,"O capacitor guarda carga, igual uma caixinha de energia."),
+ exNote("c8",400,440,"Desligue o interruptor: o LED fica aceso um tempo,"),
+ exNote("c9",620,440,"gastando a carga guardada no capacitor.")],
+ wires:[exW("w1","c1","+","c2","a"),exW("w2","c2","b","c3","a"),
+  exW("w3","c3","b","c4","a"),exW("w4","c4","b","c1","-"),
+  exW("w5","c3","b","c5","a"),exW("w6","c5","b","c6","a"),exW("w7","c6","k","c1","-")]};},
+motor:function(){return{components:[
+ exC("c1","battery",130,320,{value:9}),exC("c2","switch",320,180,{on:true}),
+ exC("c3","motor",540,180),exC("c4","diode",540,330,{rot:180}),
+ exNote("c5",400,55,"Motor é bobina: ao desligar, ele devolve um pico de tensão."),
+ exNote("c6",400,440,"O diodo ao contrário absorve esse pico e protege a chave."),
+ exNote("c7",660,330,"Isso se chama diodo de roda-livre.")],
+ wires:[exW("w1","c1","+","c2","a"),exW("w2","c2","b","c3","a"),
+  exW("w3","c3","b","c1","-"),exW("w4","c3","a","c4","k"),exW("w5","c4","a","c1","-")]};},
+blink:function(){return{components:[
+ exC("c1","signal",170,280,{value:5,freq:1,wave:"square"}),
+ exC("c2","resistor",400,280,{value:220}),exC("c3","led",600,280),
+ exNote("c4",400,70,"A fonte de sinal liga e desliga sozinha: é um relógio (clock)."),
+ exNote("c5",400,420,"Clique nela e mude a frequência: o pisca acelera."),
+ exNote("c6",640,420,"Veja a onda no Osciloscópio!")],
+ wires:[exW("w1","c1","+","c2","a"),exW("w2","c2","b","c3","a"),exW("w3","c3","k","c1","-")]};},
+or:function(){return{components:[
+ exC("c1","battery",130,330,{value:9}),
+ exC("c2","button",320,160,{on:false,label:"A"}),exC("c3","button",320,300,{on:false,label:"B"}),
+ exC("c4","resistor",510,230,{value:220}),exC("c5","led",670,230),
+ exNote("c6",400,55,"Porta OR (OU): basta UM botão apertado pro LED acender."),
+ exNote("c7",400,440,"Botões em paralelo = qualquer caminho serve.")],
+ wires:[exW("w1","c1","+","c2","a"),exW("w2","c1","+","c3","a"),
+  exW("w3","c2","b","c4","a"),exW("w4","c3","b","c4","a"),
+  exW("w5","c4","b","c5","a"),exW("w6","c5","k","c1","-")]};},
+not:function(){return{components:[
+ exC("c1","battery",130,340,{value:9}),
+ exC("c2","resistor",330,140,{value:10000}),
+ exC("c3","button",330,320,{on:false,label:"Aperte"}),
+ exC("c4","npn",560,260),
+ exC("c5","resistor",430,140,{value:220}),exC("c6","led",640,140),
+ exNote("c7",400,50,"Porta NOT (NÃO): o LED fica aceso... até apertar o botão!"),
+ exNote("c8",400,445,"O transistor inverte o sinal: é a base de todo computador.")],
+ wires:[exW("w1","c1","+","c2","a"),exW("w2","c2","b","c4","b"),
+  exW("w3","c4","b","c3","a"),exW("w4","c3","b","c1","-"),
+  exW("w5","c1","+","c5","a"),exW("w6","c5","b","c6","a"),
+  exW("w7","c6","k","c4","c"),exW("w8","c4","e","c1","-")]};},
+and:function(){return{components:[
+ exC("c1","battery",130,350,{value:9}),
+ exC("c2","button",300,120,{on:false,label:"A"}),exC("c3","button",300,240,{on:false,label:"B"}),
+ exC("c4","resistor",450,120,{value:10000}),exC("c5","resistor",450,240,{value:10000}),
+ exC("c6","npn",590,160),exC("c7","npn",590,320),
+ exC("c8","resistor",400,400,{value:220}),exC("c9","led",590,430),
+ exNote("c10",400,45,"Porta AND (E): o LED só acende com A E B apertados."),
+ exNote("c11",210,450,"Transistores em série = os dois precisam conduzir.")],
+ wires:[exW("w1","c1","+","c2","a"),exW("w2","c1","+","c3","a"),
+  exW("w3","c2","b","c4","a"),exW("w4","c3","b","c5","a"),
+  exW("w5","c4","b","c6","b"),exW("w6","c5","b","c7","b"),
+  exW("w7","c1","+","c8","a"),exW("w8","c8","b","c9","a"),
+  exW("w9","c9","k","c6","c"),exW("w10","c6","e","c7","c"),exW("w11","c7","e","c1","-")]};},
+mosfet:function(){return{components:[
+ exC("c1","battery",130,340,{value:9}),
+ exC("c2","button",320,150,{on:false,label:"Gate"}),
+ exC("c3","resistor",320,330,{value:10000}),
+ exC("c4","nmos",570,280),
+ exC("c5","resistor",430,150,{value:220}),exC("c6","led",640,150),
+ exNote("c7",400,50,"O MOSFET é uma torneira elétrica: a tensão no Gate abre a passagem."),
+ exNote("c8",400,450,"Aperte o botão: quase nenhuma corrente no Gate, LED acende forte.")],
+ wires:[exW("w1","c1","+","c2","a"),exW("w2","c2","b","c4","g"),
+  exW("w3","c4","g","c3","a"),exW("w4","c3","b","c1","-"),
+  exW("w5","c1","+","c5","a"),exW("w6","c5","b","c6","a"),
+  exW("w7","c6","k","c4","d"),exW("w8","c4","s","c1","-")]};},
+chip:function(){return{chipDef:{id:"chip-exemplo-not",name:"Inversor (exemplo)",
+  pins:["VCC","IN","OUT","GND"],pinCompIds:["p1","p2","p3","p4"],
+  components:[
+   exC("p1","pin",150,120,{label:"VCC"}),exC("p2","pin",150,300,{label:"IN"}),
+   exC("p3","pin",650,180,{label:"OUT"}),exC("p4","pin",650,340,{label:"GND"}),
+   exC("i1","resistor",360,340,{value:10000}),exC("i2","npn",500,260),
+   exC("i3","resistor",500,140,{value:220}),exC("i4","resistor",360,200,{value:10000})],
+  wires:[exW("iw1","i2","b","i1","a"),exW("iw2","i1","b","p4","p"),
+   exW("iw3","p2","p","i4","a"),exW("iw8","i4","b","i2","b"),
+   exW("iw4","p1","p","i3","a"),
+   exW("iw5","i3","b","p3","p"),exW("iw6","p3","p","i2","c"),
+   exW("iw7","i2","e","p4","p")]},
+ components:[
+  exC("c1","battery",130,340,{value:9}),
+  exC("c2","button",320,150,{on:false,label:"IN"}),
+  exC("c3","chip",500,240,{chipId:"chip-exemplo-not"}),
+  exC("c4","led",680,180),
+  exNote("c5",400,50,"Um circuito encapsulado vira um chip reutilizável!"),
+  exNote("c6",400,450,"Clique no chip e abra por dentro pra ver o inversor."),
+  exNote("c7",650,330,"Aperte IN: a saída inverte e o LED apaga.")],
+ wires:[exW("w1","c1","+","c3","p0"),exW("w2","c1","-","c3","p3"),
+  exW("w3","c1","+","c2","a"),exW("w4","c2","b","c3","p1"),
+  exW("w5","c3","p2","c4","a"),exW("w6","c4","k","c1","-")]};}
+};
+document.getElementById("cs-examples").onchange=function(ev){
+ var kind=ev.target.value;ev.target.value="";if(!kind||!EXAMPLES[kind])return;
+ cancelChipEditState();
+ var chips=state.chips,counter=state.counter,projects=state.projects,activeId=state.activeId;
+ var keepSize=state.boardSize,keepScale=state.viewerScale,real=state.realistic,keepLang=state.lang,keepSettings=state.settings;
+ var ex=EXAMPLES[kind]();
+ if(ex.chipDef&&!chips.some(function(d){return d.id===ex.chipDef.id;}))
+  chips=chips.concat([ex.chipDef]);
+ state={counter:Math.max(counter,60),realistic:real,view:{k:1,tx:0,ty:0},
+  chips:chips,projects:projects,activeId:activeId,
+  boardSize:keepSize,viewerScale:keepScale,lang:keepLang,settings:keepSettings,
+  components:ex.components,wires:ex.wires};
+ selected=null;selectedWire=null;pendingPin=null;selectedPin=null;multiSel=[];
+ save();render();applyViewerScale();};
+document.getElementById("cs-clear").onclick=function(){
+ cancelChipEditState();
+ state.components=[];state.wires=[];selected=null;selectedWire=null;pendingPin=null;selectedPin=null;save();render();};
+document.getElementById("cs-example").onclick=function(){
+ var chips=state.chips,counter=state.counter,projects=state.projects,activeId=state.activeId;
+ var keepSize2=state.boardSize,keepScale2=state.viewerScale,keepLang2=state.lang,keepSettings2=state.settings;
+ state=demo();state.chips=chips;state.counter=Math.max(counter,10);
+ state.projects=projects;state.activeId=activeId;
+ state.boardSize=keepSize2;state.viewerScale=keepScale2;state.lang=keepLang2;state.settings=keepSettings2;
+ selected=null;selectedWire=null;pendingPin=null;selectedPin=null;save();render();applyViewerScale();};
+document.getElementById("cs-makechip").onclick=function(){
+ var pinComps=state.components.filter(function(c){return c.type==="pin";});
+ var others=state.components.filter(function(c){return c.type!=="pin";});
+ if(!pinComps.length){statusEl.textContent="Coloque pelo menos um Pino externo: ele vira a perna do chip.";statusEl.className="status warn";return;}
+ if(!others.length){statusEl.textContent="Monte o circuito primeiro, depois crie o chip.";statusEl.className="status warn";return;}
+ var nameEl=document.getElementById("cs-chipname");
+ var name=(nameEl.value||"").trim()||("Chip "+(state.chips.length+1));
+ var def={id:"chip"+(++state.counter),name:name,
+  pins:pinComps.map(function(c,i){return c.label||("P"+(i+1));}),
+  pinCompIds:pinComps.map(function(c){return c.id;}),
+  components:JSON.parse(JSON.stringify(state.components)),
+  wires:JSON.parse(JSON.stringify(state.wires))};
+ state.chips.push(def);
+ var inst={id:"c"+(++state.counter),type:"chip",chipId:def.id,x:400,y:250,rot:0};
+ state.components=[inst];state.wires=[];selected=inst.id;selectedWire=null;pendingPin=null;selectedPin=null;
+ nameEl.value="";save();render();
+ statusEl.textContent="Pronto: o chip "+name+" agora existe e está na fileira de cima. Ligue a bateria e teste.";
+ statusEl.className="status";};
+if(bridge&&bridge.onState){try{bridge.onState(function(s){
+ if(s&&s.components&&JSON.stringify(s)!==JSON.stringify(state)){state=s;render();}});}catch(e){}}
+document.addEventListener("hatch-widget-state",function(ev){
+ var s=ev.detail&&ev.detail.state;
+ if(s&&s.components&&JSON.stringify(s)!==JSON.stringify(state)){state=s;render();}});
+/* relógio da simulação: fonte de sinal, capacitor, bobina, osciloscópio */
+setInterval(function(){
+ simTime+=0.05;
+ if(!lastSim)return;
+ var dynamic=scopeOn;
+ state.components.forEach(function(c){
+  if(c.type==="capacitor"||c.type==="inductor"||c.type==="signal"||c.type==="chip")dynamic=true;});
+ lastSim.vsources.forEach(function(vs){if(vs.kind!=="capacitor")return;
+  var cap=null;lastSim.prims.forEach(function(p){if(p.uid===vs.uid)cap=p.comp;});
+  var C=((cap&&cap.value)||100)*1e-6;
+  capV[vs.uid]=Math.max(-15,Math.min(15,(capV[vs.uid]||0)+(vs.current||0)*0.002/C));});
+ lastSim.prims.forEach(function(p){if(p.comp.type!=="inductor")return;
+  function Vp(pin){var r=lastSim.find(p.keys[pin]);
+   return lastSim.grounded[r]?0:(lastSim.volt[r]||0);}
+  var L=Math.max(0.001,(p.comp.value||50)/1000);
+  var cur=indI[p.uid]||0;
+  indI[p.uid]=Math.max(-5,Math.min(5,cur+((Vp("a")-Vp("b"))-cur*2)*0.002/L));});
+ if(soundOn&&audioGain){var bz=0;
+  lastSim.prims.forEach(function(p){if(p.comp.type==="buzzer")
+   bz=Math.max(bz,Math.abs(lastSim.currents[p.uid]||0));});
+  audioGain.gain.value=bz>0.01?0.05:0;}
+ var fuseBlew=false;
+ lastSim.prims.forEach(function(p){
+  if(p.comp.type==="fuse"&&!p.dead&&Math.abs(lastSim.currents[p.uid]||0)>1&&!blown[p.uid]&&!p.comp.blown){
+   blown[p.uid]=true;fuseBlew=true;
+   var ftop=findComp(p.uid.split("/")[0]);
+   if(ftop&&ftop.type==="fuse")ftop.blown=true;}});
+ if(fuseBlew){save();
+  statusEl.textContent="O fusível queimou e salvou o circuito. Toque nele pra trocar.";
+  statusEl.className="status warn";}
+ if(!dynamic)lastSim=simulate();
+ var dmg=checkDamage();
+ if((dynamic||dmg||fuseBlew)&&!drag&&!wireDrag&&!panDrag&&!pinch
+    &&!(document.activeElement&&document.activeElement.tagName==="INPUT")){
+  render(true);
+  if(scopeOn){
+   if(scopeProbe){var pc=findComp(scopeProbe.comp);
+    scopeData.push(pc?pinVoltage(pc,scopeProbe.pin):0);
+    if(scopeData.length>120)scopeData.shift();}
+   drawScope();}}
+},50);
+function applyViewerScale(){
+ var sc=Math.round(Math.max(.6,Math.min(1.4,state.viewerScale||1))*10)/10;
+ state.viewerScale=sc;
+ var lbl=document.getElementById("cs-scalelabel");
+ if(lbl)lbl.textContent=Math.round(sc*100)+"%";
+ if(board&&board.style){
+  board.style.width=(window.innerWidth>=900)
+   ?"min("+(sc*100)+"%,calc((100vh - 150px)*1.6*"+sc+"))"
+   :(sc*100)+"%";
+  board.style.margin="0 auto";}}
+document.getElementById("cs-scalein").onclick=function(){
+ state.viewerScale=Math.min(1.4,(state.viewerScale||1)+0.1);
+ applyViewerScale();save();};
+document.getElementById("cs-scaleout").onclick=function(){
+ state.viewerScale=Math.max(.6,(state.viewerScale||1)-0.1);
+ applyViewerScale();save();};
+window.addEventListener("resize",applyViewerScale);
+document.getElementById("cs-lang-pt").onclick=function(){setLang("pt");};
+document.getElementById("cs-lang-en").onclick=function(){setLang("en");};
+document.getElementById("cs-langbtn-pt").onclick=function(){setLang("pt");};
+document.getElementById("cs-langbtn-en").onclick=function(){setLang("en");};
+applySettings();
+document.addEventListener("pointerdown",function(){ensureAudio();});
+ensureProjects();save();render();applyViewerScale();
+if(!state.lang){var lm0=document.getElementById("cs-langmodal");
+ if(lm0&&lm0.style)lm0.style.display="flex";}
+})();
+</script>
+</div>
+
+</body>
+</html>

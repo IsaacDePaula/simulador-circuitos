@@ -1,0 +1,26 @@
+# Dependências / ambientes
+node_modules/
+venv/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+
+# Build / relatórios
+dist/
+build/
+coverage/
+test-results/
+playwright-report/
+cypress/videos/
+cypress/screenshots/
+*.log
+
+# Segredos / local
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.DS_Store
